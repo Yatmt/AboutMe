@@ -1,6 +1,6 @@
 ---
 title: Loftify
-description: LOFTER 第三方客户端的个人 fork。Flutter + Material 3 Expressive，重做了一轮 UI、性能改造和一批 bug 修复。只读功能齐全，创作功能没做。
+description: LOFTER 第三方客户端，我的个人 fork。Flutter 写的。我改了 UI 和性能，修了一批 bug。看的部分都能用，发东西的部分没做。
 date: 2026-09-18
 updated: 2026-09-22
 status: active
@@ -8,23 +8,23 @@ progress: 70
 tags: ['客户端', 'LOFTER', 'Flutter']
 stack: ['Flutter', 'Dart', 'Material 3 Expressive']
 works:
-  - M3E 整轮视觉改造：种子配色、色调表面、语义色与动效 token，排版自定
-  - 底部导航栏默认是浮在内容上的胶囊，下滑收成右下角圆形按钮，上滑或点击还原
-  - 选中的目的地展开成带标签的活动指示器，徽章数字封顶 99+
-  - 每个动画表层都有 reduced-motion、高对比度、降低透明度三套降级
-  - provider 通知只重建作用域内的 MaterialApp，切 tab / 推页面 / 换 token 不再牵动全应用
-  - ThemeData 按主题实例记忆化构造
-  - Lottie 合成按资源共享、后台 isolate 解析，点赞和庆祝两个重动画启动时预热
-  - 磨砂导航栏隐藏时不再套 Opacity 触发 saveLayer，淡入淡出路由各自隔离重绘边界
-  - Feed 图片按布局尺寸解码，走带边界的解码管线
-  - '无 source url 的帖子不再抛 FormatException: Invalid empty scheme，内容属性与 CSS 里 scheme-less 的 url 一起处理了'
-  - 登录验证码被裁切看不清的问题修了
-  - 上游的只读功能都在：推荐流、屏蔽、订阅、搜索、原图、收藏与足迹、个人主页、手势密码
+  - UI 按 Material 3 Expressive 重做：种子配色、色调表面、语义色 token、动效 token，字体排版也换了
+  - 底部导航栏浮在内容上。往下滚，它缩成右下角的圆形按钮。往上滚或者点一下，又展开
+  - 选中的栏目展开后显示文字标签。徽章数字最多显示 99+
+  - 所有动画都做了三种降级：减少动态效果、高对比度、降低透明度
+  - provider 通知只重建 MaterialApp 的作用域，切 tab、开页面、换 token 不会重建整个应用
+  - ThemeData 只在主题变化时重新构造
+  - Lottie 动画按资源共享，解析放在后台 isolate，点赞和庆祝两个大动画启动时先加载好
+  - 磨砂导航栏隐藏时不再用 Opacity，也就不会触发 saveLayer。淡入淡出的页面各自隔离重绘
+  - Feed 图片按显示尺寸解码，解码管线有数量上限
+  - '没有 source url 的帖子不再抛 FormatException: Invalid empty scheme。内容属性和 CSS 里没有协议头的 url 也一起修了'
+  - 登录验证码原来被裁掉一半，看不清，现在修好了
+  - 上游的功能都在：推荐流、屏蔽、订阅、搜索、原图、收藏、足迹、个人主页、手势密码
 blocked:
-  - 创作侧整块没做：发帖、收藏管理、粮单管理、合集管理都空着
-  - 已知 bug：华为设备从 2.4 起白屏
-  - 标签页内容会重复；网格布局选项没做
-  - 这是不打算合回去的个人 fork，UI 改得越深，跟上游同步越费劲
+  - 发东西的部分没做：发帖、管理收藏、管理粮单、管理合集
+  - 华为设备从 2.4 开始白屏，还没修
+  - 标签页会出现重复内容。网格布局的选项也没做
+  - 这是我自己的 fork，不打算合回去。UI 改得越多，以后跟上游同步越麻烦
 links:
   - label: GitHub
     href: https://github.com/Yar1991-Translation/Loftify
@@ -34,39 +34,39 @@ links:
 
 ## 这是什么
 
-Loftify 是 Flutter 写的 LOFTER 第三方客户端。这一份是个人 fork，跟着上游，然后在上面叠自己的 Material 3 Expressive 改造、性能工作和 bug 修复。不打算合回去。
+Loftify 是个 LOFTER 第三方客户端，Flutter 写的。我这份是个人 fork。跟着上游更新，然后在上面改 UI、改性能、修 bug。不打算合回去。
 
-上游已经把浏览侧做完整了：推荐、订阅、搜索、收藏、足迹、个人主页、手势密码。这个 fork 动的不是功能面，是这些东西跑起来的样子和成本。
+上游把看的部分都做好了：推荐、订阅、搜索、收藏、足迹、个人主页、手势密码。我不加新功能，只改这些功能的样子和速度。
 
-## UI 这边
+## UI
 
-整轮 M3E 视觉重做：种子配色、色调表面、语义色 token、动效 token，排版走 "Quiet Content Atelier" 方向。
+UI 按 Material 3 Expressive 重做了一遍。种子配色、色调表面、语义色、动效都有对应的 token，字体排版也换了。
 
-最显眼的是底部导航。它默认是浮在内容上的胶囊，往下滚会收成右下角的一个圆形按钮，上滑或点它就展开回来。选中的目的地展开成带标签的活动指示器。这些动画表层都带三套降级：reduced-motion、高对比度、降低透明度。
+底部导航栏最明显。它浮在内容上面。往下滚，它缩成右下角一个圆按钮。往上滚或者点一下，它就展开。选中的栏目展开后带文字标签。所有动画都有三种降级：减少动态效果、高对比度、降低透明度。
 
-## 性能这边
+## 性能
 
-改的是重建和解析两件事。
+主要改了两件事：重建和解析。
 
-- provider 通知只重建作用域内的 MaterialApp，切 tab、推页面、换 token 都不再牵动全应用
-- ThemeData 按主题实例记忆化构造
-- Lottie 合成按资源共享，放后台 isolate 解析，点赞和庆祝这两个重动画在启动时预热
-- 磨砂导航栏隐藏时不再套 Opacity 触发 saveLayer，淡入淡出的路由页面各自隔离重绘边界
-- Feed 图片按布局尺寸解码，走一条带边界的解码管线
+- provider 通知只重建 MaterialApp 的作用域。切 tab、开页面、换 token，都不会重建整个应用
+- ThemeData 只在主题变化时重新构造
+- Lottie 动画按资源共享，解析放后台 isolate。点赞和庆祝这两个大动画启动时先加载
+- 磨砂导航栏隐藏时不再用 Opacity，也就不会触发 saveLayer。淡入淡出的页面各自隔离重绘
+- Feed 图片按显示尺寸解码，解码管线有数量上限
 
 ## 顺手修掉的
 
-- 没有 source url 的帖子会抛 `FormatException: Invalid empty scheme`，连带内容属性和 CSS 里 `://x`、`//x` 这类无 scheme 的 url 一起修了
-- 登录验证码被裁掉一半，看不清
+- 没有 source url 的帖子会抛 `FormatException: Invalid empty scheme`。现在不抛了，内容属性和 CSS 里没有协议头的 url 也一起修了
+- 登录验证码被裁掉一半，看不清。现在完整显示
 
-## 没做与已知问题
+## 没做和已知问题
 
-创作侧整块没动：发帖、收藏管理、粮单管理、合集管理都还空着。
+发东西的部分一点没做：发帖、管理收藏、管理粮单、管理合集。
 
-已知 bug 也挂在 README 上：华为设备从 2.4 起白屏，标签页内容会重复出现，网格布局选项没做。
+README 里记了三个已知问题：华为设备从 2.4 起白屏，标签页内容重复，网格布局的选项没做。
 
 ## 构建
 
-Flutter stable（Dart 3.6+）。`flutter build apk --release` 出 Android 包，桌面走 windows / linux / macOS 的常规目标。
+Flutter stable，Dart 3.6 以上。`flutter build apk --release` 出安卓包。桌面走 windows、linux、macos 的常规目标。
 
-MIT，和上游一样。LOFTER 是网易的产品，这个 app 是非官方客户端，与网易无关。
+MIT，跟上游一样。LOFTER 是网易的。这是非官方客户端，跟网易没关系。
