@@ -23,9 +23,23 @@ const HERE = join(dirname(fileURLToPath(import.meta.url)), '..', '.smoke')
 rmSync(HERE, { recursive: true, force: true })
 mkdirSync(HERE, { recursive: true })
 
-// Copy the WHOLE _astro dir — the entry is the small hoisted chunk, which
-// imports the big one by relative path.
-const bundleSrc = readdirSync(ASTRO).find((f) => f.startsWith('hoisted.') && f.endsWith('.js'))
+// Copy the WHOLE _astro dir: the motion entry chunk imports its siblings by
+// relative path, so importing it needs the directory intact.
+//
+// Which chunk is the entry used to be hard-coded (`hoisted.*.js`), and that
+// silently became a crash the moment the bundler changed its naming — Astro 7
+// ships Vite 8 and now emits `BaseLayout.astro_astro_type_script_index_0_lang.*.js`.
+// Content is the stable signal, not the filename: the motion kernel is the only
+// chunk that logs through the `[motion]` prefix.
+const jsFiles = readdirSync(ASTRO).filter((f) => f.endsWith('.js'))
+const bundleSrc = jsFiles.find((f) => readFileSync(join(ASTRO, f), 'utf8').includes('[motion]'))
+if (!bundleSrc) {
+  console.error(
+    `no chunk under ${ASTRO} contains the motion layer — did the build change shape?\n` +
+      `  js chunks found: ${jsFiles.join(', ') || '(none)'}`
+  )
+  process.exit(1)
+}
 const bundlePath = join(HERE, 'bundle.mjs')
 for (const f of readdirSync(ASTRO)) {
   copyFileSync(join(ASTRO, f), join(HERE, f))
@@ -43,6 +57,7 @@ copyFileSync(join(ASTRO, bundleSrc), bundlePath)
  */
 const PREFERRED = [
   'index.html',
+  'g/01/index.html',
   'experiments/index.html',
   'blog/index.html',
   'about/index.html',

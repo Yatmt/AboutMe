@@ -1,7 +1,28 @@
-import { defineCollection, z } from 'astro:content'
+import { defineCollection } from 'astro:content'
+import { glob } from 'astro/loaders'
+import { z } from 'astro/zod'
+
+/*
+ * Astro 6 removed legacy content collections, which is what this file used to
+ * declare (a `type: 'content'` collection, from `src/content/config.ts`).
+ * Two consequences:
+ *
+ *   - the file moves up one level, to `src/content.config.ts`
+ *   - every collection declares a `loader`. `glob` reproduces exactly what the
+ *     legacy collections did: one entry per matched file, the entry id being the
+ *     path relative to `base` with the extension dropped. `base` resolves from
+ *     the project root, not from this file.
+ *
+ * `z` comes from `astro/zod` now; the re-export from `astro:content` still works
+ * but is deprecated and goes away in Astro 8.
+ *
+ * Entry ids replaced entry slugs: everything that read `entry.slug` now reads
+ * `entry.id`. Markdown *heading* slugs (`heading.slug` in a RenderResult) are a
+ * different thing and are unchanged.
+ */
 
 const blog = defineCollection({
-  type: 'content',
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
@@ -22,7 +43,7 @@ const blog = defineCollection({
  * 拆成条目之后，写不出来就说明这个实验没什么可记的。
  */
 const experiments = defineCollection({
-  type: 'content',
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/experiments' }),
   schema: z.object({
     title: z.string(),
     description: z.string(),

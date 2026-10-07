@@ -76,7 +76,7 @@ const colophon = [
             const st = statusOf(e.data.status)
             return (
               <article class={`xcard xcard--${e.data.status}`} data-status={e.data.status}>
-                <a class="xcard-link" href={`/experiments/${e.slug}`}>
+                <a class="xcard-link" href={`/experiments/${e.id}`}>
                   <header class="xcard-head">
                     <span class="xcard-fig">EX—{String(i + 1).padStart(2, '0')}</span>
                     <span class={`status status--${e.data.status}`}>
@@ -135,7 +135,7 @@ const colophon = [
       <ul class="rows">
         {latestPosts.map((post) => (
           <li>
-            <a href={`/blog/${post.slug}`} class="row-link">
+            <a href={`/blog/${post.id}`} class="row-link">
               <span class="row-date">{post.data.date.toISOString().slice(0, 10)}</span>
               <span class="row-title">{post.data.title}</span>
               <span class="row-tag">NOTE</span>

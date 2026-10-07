@@ -30,7 +30,7 @@ export default defineEffect({
     const statusBtns = Array.from(bar.querySelectorAll('[data-filter]')) as HTMLButtonElement[]
     const tagBtns = Array.from(bar.querySelectorAll('[data-tag]')) as HTMLButtonElement[]
     const readout = bar.querySelector('[data-filter-count]')
-    const emptyNote = document.querySelector('[data-xgrid-empty]')
+    const emptyNote = document.querySelector<HTMLElement>('[data-xgrid-empty]')
 
     let status = 'all'
     const tags = new Set<string>()

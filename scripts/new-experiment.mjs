@@ -37,7 +37,7 @@ draft: true
 
 ## 为什么停下来
 
-写清楚停在哪里。`blocked` 那一栏写不出来的话，这个实验大概不值得记。
+写清楚停在哪里。\`blocked\` 那一栏写不出来的话，这个实验大概不值得记。
 `
 
 const filePath = join(process.cwd(), 'src', 'content', 'experiments', `${slug}.md`)

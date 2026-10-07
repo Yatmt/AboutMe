@@ -20,9 +20,6 @@ blocked:
   - TODO.md 和 PLAN.md 在 3-19 被删掉，之后没有路线文件
   - 国内访问靠换 DNS 解析解决，不是代码层面的事，下次慢还得从外面想办法
 next: 公告停在 p2。要么把它收成静态 JSON，要么就别再假装这个站是纯静态的。
-links:
-  - label: GitHub
-    href: https://github.com/Yar1991-Translation/CRD
 ---
 
 ## 这是什么

@@ -105,7 +105,7 @@ export default defineEffect({
   targets:
     '.rise, .sec-head, .infobox, .rows li, .plate, .geo-frame, blockquote, .detail-aside, .detail-main, .xcard, .xlist li',
 
-  run({ gsap, tier, S }) {
+  run({ gsap, S }) {
     let disarmed = false
 
     // ── Hero title: character stagger with real 3D depth ──────────────────

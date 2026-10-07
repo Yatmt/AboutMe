@@ -1,0 +1,50 @@
+---
+import GateLayout from '../../layouts/GateLayout.astro'
+import GateForm from '../../components/GateForm.astro'
+import { SCENES } from '../../data/gates'
+
+const scene = SCENES[3]
+---
+
+<GateLayout title={scene.title} fig={scene.fig} label={scene.label} id="04" numeral="04"
+  meta={['SEC. 04', 'UNFILED']}>
+  {/*
+    The pointer is a node, not a comment: comments in nested slot content do not
+    survive the build. smoke:gate asserts on __archive.look(), a string only this
+    line has.
+  */}
+  <p class="sr-only">
+    Not in the viewport. __archive.look().
+  </p>
+
+  <section class="scene">
+    {/* computed in the browser and sent nowhere — there is no backend */}
+    <div class="witness" data-witness-panel>
+      <div class="witness-row"><span class="witness-key">VIEWPORT</span><span class="witness-val" data-m-viewport>—</span></div>
+      <div class="witness-row"><span class="witness-key">TIMEZONE</span><span class="witness-val" data-m-zone>—</span></div>
+      <div class="witness-row"><span class="witness-key">LANGUAGE</span><span class="witness-val" data-m-lang>—</span></div>
+      <div class="witness-row"><span class="witness-key">THEME</span><span class="witness-val" data-m-scheme>—</span></div>
+      <div class="witness-row"><span class="witness-key">DWELL</span><span class="witness-val" data-m-elapsed>—</span></div>
+      <div class="witness-row"><span class="witness-key">REFUSALS</span><span class="witness-val" data-m-attempts>0</span></div>
+      <div class="witness-eye" aria-hidden="true"></div>
+    </div>
+
+    <p class="scene-hint">Not on the page.</p>
+  </section>
+
+  <GateForm scene={scene} />
+
+  {/* released by the getter in src/scripts/gate-console.ts */}
+  <div class="fragment fragment--witness" data-witness hidden>
+    <div class="fragment-label">SEEN · S—04</div>
+    <p class="fragment-text">S—04 — only when opened.</p>
+    {/* left empty: the key is written in by observe() the moment the object is
+        opened, so it is never printable text in the page source */}
+    <p class="fragment-text"><strong data-witness-word></strong></p>
+  </div>
+
+  <div class="fragment" data-gate-fragment="04" hidden>
+    <div class="fragment-label">FILED · G—04</div>
+    <p class="fragment-text">{scene.reveal}</p>
+  </div>
+</GateLayout>

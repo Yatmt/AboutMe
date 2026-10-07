@@ -1,0 +1,51 @@
+---
+import GateLayout from '../../layouts/GateLayout.astro'
+import Stamp from '../../components/Stamp.astro'
+import { SCENES, SEAL } from '../../data/gates'
+---
+
+<GateLayout title={SEAL.title} fig="SEAL" label="THE SEAL" id="seal" numeral="SEAL"
+  meta={['PBKDF2 / AES-GCM', 'SEALED']}>
+  <section class="scene">
+    <p class="scene-prompt">{SEAL.prompt}</p>
+    <p class="scene-hint">Memory only.</p>
+  </section>
+
+  {/* what each opened scene handed back — lit by seal.ts */}
+  <ol class="evidence" aria-label="Filed fragments">
+    {SCENES.map((scene) => (
+      <li class="evidence-item" data-evidence={scene.id}>
+        <span class="evidence-fig">{scene.fig}</span>
+        <span class="evidence-text">{scene.reveal}</span>
+      </li>
+    ))}
+  </ol>
+
+  <form class="seal-grid" data-gate-seal novalidate>
+    {SEAL.fields.map((field, i) => (
+      <div class="seal-field">
+        <span class="seal-no" aria-hidden="true">{'K' + (i + 1)}</span>
+        <label for={'seal-' + field.name}>{field.label}</label>
+        <input
+          id={'seal-' + field.name}
+          name={field.name}
+          class="gate-input"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          maxlength="64"
+        />
+        <div class="hint">{field.hint}</div>
+      </div>
+    ))}
+    <button type="submit" class="btn seal-submit" data-glitch>UNSEAL</button>
+    <p class="gate-status" data-gate-status aria-live="polite"></p>
+  </form>
+
+  <Stamp text="SEALED" variant="sealed" class="sealed-stamp" data-seal-stamp hidden />
+  <p class="seal-time" data-seal-time hidden></p>
+  {/* the epilogue is the author's Chinese prose — mark it as such */}
+  <div class="sealed-body prose" data-seal-body tabindex="-1" lang="zh-CN" hidden></div>
+</GateLayout>

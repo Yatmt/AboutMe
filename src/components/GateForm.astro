@@ -1,0 +1,47 @@
+---
+/**
+ * Where something gets written. The rule under the input is in two pieces,
+ * a second copy of what is typed lands a beat late (forms.ts mirrors it), and
+ * the verdict is a stamp. The submit glyph is a real <button>; Enter submits.
+ *
+ * The field is shut until the scene's margin note has been read out of the page
+ * source (hints.ts toggles `data-hint-locked`) — the field says so and nothing
+ * else does. After the form come that lock, and the way on once the scene opens.
+ */
+import type { Scene } from '../data/gates'
+import GateHints from './GateHints.astro'
+import Stamp from './Stamp.astro'
+
+interface Props { scene: Scene }
+const { scene } = Astro.props
+const id = `gate-${scene.id}`
+const nextLabel = scene.next === '/g/seal' ? 'TO THE SEAL' : 'NEXT: ' + scene.next.replace('/g/', 'G—')
+---
+
+<form class="gate" data-gate-form={scene.id} novalidate>
+  <label class="gate-label" for={id}>{scene.prompt}</label>
+  <div class="gate-line">
+    <input
+      id={id}
+      class="gate-input"
+      name="answer"
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      maxlength="64"
+      aria-describedby={id + '-status'}
+    />
+    <button class="gate-enter" type="submit" aria-label="Submit">→</button>
+    <span class="gate-echo" data-gate-echo aria-hidden="true"></span>
+  </div>
+  <p class="gate-status" id={id + '-status'} data-gate-status aria-live="polite"></p>
+  <Stamp text="FILED" variant="filed" class="gate-stamp" aria-hidden="true" />
+</form>
+
+<p class="gate-next" data-gate-next={scene.id} hidden>
+  <a class="btn" href={scene.next}>{nextLabel} →</a>
+</p>
+
+<GateHints scene={scene} />

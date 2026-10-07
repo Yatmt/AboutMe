@@ -1,5 +1,5 @@
 ---
-import { ViewTransitions } from 'astro:transitions'
+import { ClientRouter } from 'astro:transitions'
 import BrandMark from '../components/BrandMark.astro'
 import { site } from '../data/site'
 import '../styles/global.css'
@@ -9,6 +9,16 @@ interface Props {
   description?: string
   image?: string
   type?: 'website' | 'article'
+  /** the case-file pages stay out of every index */
+  noindex?: boolean
+  /** `case` takes the site header and footer off — see the ARTIFACT section in global.css */
+  shell?: boolean
+  /**
+   * A margin note, printed as a real HTML comment as the first node of <body>:
+   * visible in the Elements panel the moment the page is inspected, and right
+   * after `</head>` in view-source.
+   */
+  note?: string
 }
 
 const {
@@ -16,6 +26,9 @@ const {
   description = site.description,
   image = site.ogImage,
   type = 'website',
+  noindex = false,
+  shell = false,
+  note,
 } = Astro.props
 
 const canonicalURL = new URL(Astro.url.pathname, site.url)
@@ -35,7 +48,9 @@ const nav = [
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+{/* the case file is English; the site around it is Chinese. The seal's epilogue
+    is the one Chinese text inside it, and it carries its own lang. */}
+<html lang={shell ? 'en' : 'zh-CN'} data-shell={shell ? 'case' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -45,6 +60,7 @@ const nav = [
 
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
 
     <meta property="og:type" content={type} />
     <meta property="og:url" content={canonicalURL} />
@@ -71,7 +87,7 @@ const nav = [
       rel="stylesheet"
     />
 
-    <ViewTransitions />
+    <ClientRouter />
 
     <script is:inline>
       const theme = (() => {
@@ -82,6 +98,20 @@ const nav = [
         return 'light'
       })()
       document.documentElement.setAttribute('data-theme', theme)
+
+      // ARCHIVE G — the bleed has to be on <html> before the first paint, or a
+      // returning reader gets a flash of Klein Blue on every navigation.
+      // src/scripts/bleed.ts re-asserts it after each view transition, because
+      // swapRootAttributes strips every attribute that is not data-astro-*.
+      try {
+        var g = JSON.parse(localStorage.getItem('gate.v1') || 'null')
+        if (g && g.v === 1) {
+          for (var k in g.open || {}) document.documentElement.setAttribute('data-gate-' + k, 'open')
+          if (g.sealed) document.documentElement.setAttribute('data-gate', 'sealed')
+          if (g.witness) document.documentElement.setAttribute('data-gate-witness', '1')
+          document.documentElement.setAttribute('data-gate-index', g.sealed ? '06' : '05')
+        }
+      } catch (e) {}
 
       // Set synchronously, before first paint, so nothing flashes before the
       // motion bundle arrives. The motion layer keys its pre-hidden state off
@@ -98,6 +128,10 @@ const nav = [
     </script>
   </head>
   <body>
+    {/* the margin note: the first node in the body, so it is in view in the
+        Elements panel (which opens inside <body>) and immediately after
+        `</head>` in view-source. It is shipped as a real HTML comment. */}
+    {note && <Fragment set:html={'<!--' + note + '-->'} />}
     <header class="site-header">
       <div class="wrap header-inner">
         <a href="/" class="brand">
@@ -142,17 +176,28 @@ const nav = [
     <footer class="site-footer">
       <div class="wrap footer-inner">
         <div>© {new Date().getFullYear()} {site.name} — All rights reserved</div>
-        <div class="footer-mid">25.03° N, 101.55° E</div>
+        <div class="footer-mid">
+          <span class="footer-idx">25.03° N, 101.55° E</span>
+          <span class="footer-idx footer-idx--05">Entries — 06 / Indexed — 05</span>
+          <span class="footer-idx footer-idx--06">Entries — 06 / Indexed — 06</span>
+        </div>
+        {/* Found by icon, never by index: the social list gets edited, and a
+            stale index would silently point this link at the wrong site. No
+            link back to the source repository, anywhere on the site. */}
         <ul class="footer-links">
           <li><a href="/rss.xml">RSS</a></li>
-          <li><a href={site.social[1].href} target="_blank" rel="noopener">GitHub</a></li>
-          <li><a href={site.social[2].href} target="_blank" rel="noopener">Bilibili</a></li>
+          {site.social
+            .filter((item) => item.icon === 'bilibili')
+            .map((item) => (
+              <li><a href={item.href} target="_blank" rel="noopener">{item.label}</a></li>
+            ))}
         </ul>
       </div>
     </footer>
 
     <script>
       import '../scripts/motion'
+      import '../scripts/bleed'
     </script>
 
     <script is:inline>

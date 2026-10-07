@@ -30,26 +30,26 @@ const { width, height } = sizeMap[size]
 
     {variant === 'cross' && (
       <g class="geo-cross">
-        <line x1={width / 2} y1="0" x2={width / 2} y2={height} stroke="var(--blue)" stroke-width="1" opacity="0.6" />
-        <line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="var(--blue)" stroke-width="1" opacity="0.6" />
-        <circle cx={width / 2} cy={height / 2} r="4" fill="var(--blue)" />
+        <line x1={width / 2} y1="0" x2={width / 2} y2={height} stroke="var(--mark)" stroke-width="1" opacity="0.6" />
+        <line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="var(--mark)" stroke-width="1" opacity="0.6" />
+        <circle cx={width / 2} cy={height / 2} r="4" fill="var(--mark)" />
       </g>
     )}
 
     {variant === 'corners' && (
       <g class="geo-corners">
-        <path d="M 0 0 L 30 0 L 30 2 L 2 2 L 2 30 L 0 30 Z" fill="var(--blue)" />
-        <path d={`M ${width} 0 L ${width - 30} 0 L ${width - 30} 2 L ${width - 2} 2 L ${width - 2} 30 L ${width} 30 Z`} fill="var(--blue)" />
-        <path d={`M 0 ${height} L 30 ${height} L 30 ${height - 2} L 2 ${height - 2} L 2 ${height - 30} L 0 ${height - 30} Z`} fill="var(--blue)" />
-        <path d={`M ${width} ${height} L ${width - 30} ${height} L ${width - 30} ${height - 2} L ${width - 2} ${height - 2} L ${width - 2} ${height - 30} L ${width} ${height - 30} Z`} fill="var(--blue)" />
+        <path d="M 0 0 L 30 0 L 30 2 L 2 2 L 2 30 L 0 30 Z" fill="var(--mark)" />
+        <path d={`M ${width} 0 L ${width - 30} 0 L ${width - 30} 2 L ${width - 2} 2 L ${width - 2} 30 L ${width} 30 Z`} fill="var(--mark)" />
+        <path d={`M 0 ${height} L 30 ${height} L 30 ${height - 2} L 2 ${height - 2} L 2 ${height - 30} L 0 ${height - 30} Z`} fill="var(--mark)" />
+        <path d={`M ${width} ${height} L ${width - 30} ${height} L ${width - 30} ${height - 2} L ${width - 2} ${height - 2} L ${width - 2} ${height - 30} L ${width} ${height - 30} Z`} fill="var(--mark)" />
       </g>
     )}
 
     {variant === 'slice' && (
       <g class="geo-slice">
-        <line x1="0" y1="0" x2={width} y2={height} stroke="var(--blue)" stroke-width="2" opacity="0.8" />
-        <polygon points={`${width - 40},${height - 20} ${width},${height} ${width - 20},${height - 40}`} fill="var(--blue)" />
-        <polygon points={`20,40 0,0 40,20`} fill="var(--blue)" />
+        <line x1="0" y1="0" x2={width} y2={height} stroke="var(--mark)" stroke-width="2" opacity="0.8" />
+        <polygon points={`${width - 40},${height - 20} ${width},${height} ${width - 20},${height - 40}`} fill="var(--mark)" />
+        <polygon points={`20,40 0,0 40,20`} fill="var(--mark)" />
       </g>
     )}
   </svg>

@@ -1,0 +1,41 @@
+---
+import GateLayout from '../../layouts/GateLayout.astro'
+import GateForm from '../../components/GateForm.astro'
+import { PLATE_GROUPS, SCENES } from '../../data/gates'
+
+const scene = SCENES[1]
+---
+
+<GateLayout title={scene.title} fig={scene.fig} label={scene.label} id="02" numeral="02"
+  meta={['SEC. 02', 'UNFILED']}>
+  <section class="scene">
+    <p class="scene-prompt">Three plates.</p>
+    {/* Registration only lines the plates up — decoding is still the reader's
+        job. Order lives in the DOM; scenes.ts and gate-plates.ts move nodes. */}
+    <ol class="plates" data-plates aria-label="Plates">
+      {PLATE_GROUPS.map((group, index) => (
+        <li class={`plate${index === 1 ? ' plate--displaced' : ''}`} data-plate={index}>
+          <span class="plate-grip" aria-hidden="true">⋮⋮</span>
+          <span class="plate-text">{group}</span>
+          <span class="plate-moves">
+            <button type="button" class="plate-move" data-plate-move="up" aria-label={'Move ' + group + ' up'}>↑</button>
+            <button type="button" class="plate-move" data-plate-move="down" aria-label={'Move ' + group + ' down'}>↓</button>
+          </span>
+        </li>
+      ))}
+    </ol>
+    <p class="plates-status" data-plates-status aria-live="polite">Out of register.</p>
+  </section>
+
+  <GateForm scene={scene} />
+
+  <div class="fragment" data-gate-fragment="02" hidden>
+    <div class="fragment-label">FILED · G—02</div>
+    <p class="fragment-text">{scene.reveal}</p>
+    {/* computed at runtime from the printed groups, never stored — scenes.ts */}
+    <div class="misprint" data-assemble>
+      <span class="misprint-line"><span data-assemble-word></span></span>
+      <span class="misprint-line misprint-line--shifted"><span data-assemble-encoded></span></span>
+    </div>
+  </div>
+</GateLayout>

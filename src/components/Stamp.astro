@@ -1,0 +1,13 @@
+---
+/** An ink stamp. Tilted with `rotate`, never `transform` — GSAP owns transform. */
+interface Props {
+  text: string
+  variant?: 'pending' | 'filed' | 'sealed'
+  hidden?: boolean
+  class?: string
+  [key: string]: unknown
+}
+const { text, variant = 'pending', hidden = false, class: extra = '', ...rest } = Astro.props
+---
+
+<span class={['stamp', 'stamp--' + variant, extra].filter(Boolean).join(' ')} hidden={hidden} {...rest}>{text}</span>

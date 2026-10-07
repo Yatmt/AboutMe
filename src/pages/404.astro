@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
 import GeometricFrame from '../components/GeometricFrame.astro'
+import '../styles/gate.css'
 ---
 
 <BaseLayout title="404">
@@ -8,14 +9,33 @@ import GeometricFrame from '../components/GeometricFrame.astro'
     <div class="notfound rise" style="position: relative;">
       <p class="measure measure--arrow" style="margin-bottom: 24px;">Error — Missing Entry</p>
       <h1 data-glitch style="position: relative; z-index: 10;">404</h1>
-      <p style="position: relative; z-index: 10;">
+      <p data-door-body style="position: relative; z-index: 10;">
         该条目不存在、已移除，或未曾归档。<br />
         Entry does not exist in this archive.
       </p>
-      <blockquote style="position: relative; z-index: 10; font-size: 11px; opacity: 0.6; margin: 24px 0; font-style: italic; max-width: 38ch;">
+
+      {/* The door. A path that is Base64 of something short gets echoed back
+          and, if it is the archive's own name, opens it — see
+          src/scripts/door.ts. Without JS this page is exactly as it was. */}
+      <p class="door-decoded" data-door-decoded hidden></p>
+      <p class="door-cold" data-door-cold hidden></p>
+
+      <blockquote
+        data-door-quote
+        style="position: relative; z-index: 10; font-size: 11px; opacity: 0.6; margin: 24px 0; font-style: italic; max-width: 38ch;"
+      >
         "少即是多。" — Ludwig Mies van der Rohe
       </blockquote>
       <a href="/" class="btn" data-glitch style="position: relative; z-index: 10;">Return to Index</a>
+      <a
+        href="/g/"
+        class="btn"
+        data-door-enter
+        hidden
+        style="position: relative; z-index: 10; margin-left: 12px;"
+      >
+        打开档案
+      </a>
 
       <!-- Dissociative geometric overlays -->
       <div style="position: absolute; top: 20%; left: -50px; opacity: 0.3;">
@@ -26,10 +46,14 @@ import GeometricFrame from '../components/GeometricFrame.astro'
       </div>
 
       <!-- Klein Blue broken lines -->
-      <div style="position: absolute; top: 35%; left: 0; width: 80px; height: 3px; background: var(--blue); opacity: 0.7;"></div>
-      <div style="position: absolute; top: 35%; left: 100px; width: 120px; height: 3px; background: var(--blue); opacity: 0.7;"></div>
-      <div style="position: absolute; bottom: 40%; right: 0; width: 60px; height: 3px; background: var(--blue); opacity: 0.7;"></div>
-      <div style="position: absolute; bottom: 40%; right: 80px; width: 100px; height: 3px; background: var(--blue); opacity: 0.7;"></div>
+      <div style="position: absolute; top: 35%; left: 0; width: 80px; height: 3px; background: var(--mark); opacity: 0.7;"></div>
+      <div style="position: absolute; top: 35%; left: 100px; width: 120px; height: 3px; background: var(--mark); opacity: 0.7;"></div>
+      <div style="position: absolute; bottom: 40%; right: 0; width: 60px; height: 3px; background: var(--mark); opacity: 0.7;"></div>
+      <div style="position: absolute; bottom: 40%; right: 80px; width: 100px; height: 3px; background: var(--mark); opacity: 0.7;"></div>
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  import '../scripts/door'
+</script>

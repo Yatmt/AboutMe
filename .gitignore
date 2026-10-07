@@ -33,3 +33,8 @@ pnpm-debug.log*
 
 # motion smoke-test scratch space
 .smoke/
+
+# ARCHIVE G — credentials and the unsealed epilogue.
+# The site is public even when the repository is not, so the plaintext stays out
+# of git; `npm run gate:open` recovers it from the ciphertext at any time.
+.gate/

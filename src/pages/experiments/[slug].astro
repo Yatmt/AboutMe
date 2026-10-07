@@ -2,19 +2,19 @@
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import GeometricFrame from '../../components/GeometricFrame.astro'
 import WaveDecoration from '../../components/WaveDecoration.astro'
-import { getCollection } from 'astro:content'
+import { getCollection, render } from 'astro:content'
 import { sortExperiments, lastTouched, getLength } from '../../lib/utils'
 import { statusOf } from '../../data/experiments'
 
 export async function getStaticPaths() {
   const all = sortExperiments(await getCollection('experiments'))
-  return all.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }))
+  return all.map((entry) => ({ params: { slug: entry.id }, props: { entry } }))
 }
 
 const { entry } = Astro.props
 const { title, description, date, status, progress, tags, stack, works, blocked, next, links } =
   entry.data
-const { Content, headings } = await entry.render()
+const { Content, headings } = await render(entry)
 
 const st = statusOf(status)
 const touched = lastTouched(entry)
@@ -22,7 +22,7 @@ const length = getLength(entry.body ?? '')
 
 // Same ordering as the index, so "next" walks down the bench.
 const all = sortExperiments(await getCollection('experiments'))
-const i = all.findIndex((e) => e.slug === entry.slug)
+const i = all.findIndex((e) => e.id === entry.id)
 const before = i > 0 ? all[i - 1] : null
 const after = i < all.length - 1 ? all[i + 1] : null
 
@@ -184,7 +184,7 @@ const panels = [
         {(before || after) && (
           <nav class="pn-nav" aria-label="上一个/下一个实验">
             {before ? (
-              <a href={`/experiments/${before.slug}`}>
+              <a href={`/experiments/${before.id}`}>
                 <span class="pn-label">← {statusOf(before.data.status).label}</span>
                 <span>{before.data.title}</span>
               </a>
@@ -192,7 +192,7 @@ const panels = [
               <div />
             )}
             {after && (
-              <a href={`/experiments/${after.slug}`}>
+              <a href={`/experiments/${after.id}`}>
                 <span class="pn-label">{statusOf(after.data.status).label} →</span>
                 <span>{after.data.title}</span>
               </a>

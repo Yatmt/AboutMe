@@ -6,9 +6,11 @@ export default defineConfig({
   site: 'https://about.yatmt.site',
   output: 'static',
   // No sitemap integration. @astrojs/sitemap was a declared-but-unused
-  // dependency; registering it crashes the build on this Astro version
-  // (4.16) because 3.7.4 reads an Astro internals field (`_routes`) that
-  // 4.x does not provide. Re-add it pinned to a 4.x-compatible release.
+  // dependency, and registering it crashed the build back on Astro 4.16:
+  // 3.7.4 read an Astro internals field (`_routes`) that 4.x no longer
+  // provided. The site has since moved to Astro 7 and the integration was
+  // never re-added — check that a compatible release exists before wiring
+  // it back in.
   integrations: [mdx()],
   markdown: {
     shikiConfig: {

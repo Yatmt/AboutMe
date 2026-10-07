@@ -11,7 +11,6 @@
  * typing miserable.
  */
 import { defineEffect, TIER } from '../kernel'
-import { qa } from '../guards'
 
 const INTERACTIVE = 'a, button, [data-glitch], input[type="submit"]'
 

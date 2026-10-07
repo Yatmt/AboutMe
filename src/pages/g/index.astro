@@ -1,0 +1,47 @@
+---
+import GateLayout from '../../layouts/GateLayout.astro'
+import { SCENES, WARNING } from '../../data/gates'
+---
+
+<GateLayout
+  title="UNLISTED"
+  fig="ARCHIVE G"
+  label="CASE FILE"
+  meta={['INTAKE 06', 'LISTED 05']}
+  id="index"
+  numeral="G"
+>
+  {/* No `hidden` by default: a reader without JS must still get the note. */}
+  <div class="oath" data-oath>
+    <div class="oath-title">{WARNING.title}</div>
+    <p>{WARNING.body}</p>
+    <div class="oath-actions">
+      <button class="btn oath-enter" type="button" data-oath-enter>{WARNING.enter}</button>
+      <a class="oath-leave" href="/">{WARNING.leave} →</a>
+    </div>
+  </div>
+
+  <p class="board-count"><span data-board-count>00</span><span class="board-count-of"> / 05 FILED</span></p>
+
+  <nav class="board" aria-label="Case file entries">
+    {SCENES.map((scene) => (
+      <a class="card" href={`/g/${scene.id}`} data-gate-entry={scene.id}>
+        <span class="card-no" aria-hidden="true">{scene.id}</span>
+        <span class="card-fig">{scene.fig} · {scene.label}</span>
+        <span class="card-title">{scene.title}</span>
+        <span class="card-state">
+          <span class="card-state--locked">SEALED</span>
+          <span class="card-state--current">OPEN</span>
+          <span class="card-state--closed">UNFILED</span>
+          <span class="card-state--open">FILED <span data-entry-time></span></span>
+        </span>
+      </a>
+    ))}
+    <div class="card card--hole">
+      <span class="card-no" aria-hidden="true">??</span>
+      <span class="card-fig">G—??</span>
+      <span class="card-title">Never listed.</span>
+      <span class="card-state">MISSING — 01</span>
+    </div>
+  </nav>
+</GateLayout>

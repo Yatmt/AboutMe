@@ -169,7 +169,7 @@ const stats = [
                     data-status={e.data.status}
                     data-tags={e.data.tags.join('|')}
                   >
-                    <a class="xcard-link" href={`/experiments/${e.slug}`}>
+                    <a class="xcard-link" href={`/experiments/${e.id}`}>
                       <header class="xcard-head">
                         <span class="xcard-fig">EX—{String(i + 1).padStart(2, '0')}</span>
                         <span class={`status status--${e.data.status}`}>

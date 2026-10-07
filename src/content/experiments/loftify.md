@@ -25,16 +25,11 @@ blocked:
   - 华为设备从 2.4 开始白屏，还没修
   - 标签页会出现重复内容。网格布局的选项也没做
   - 这是我自己的 fork，不打算合回去。UI 改得越多，以后跟上游同步越麻烦
-links:
-  - label: GitHub
-    href: https://github.com/Yar1991-Translation/Loftify
-  - label: Upstream
-    href: https://github.com/Robert-Stackflow/Loftify
 ---
 
 ## 这是什么
 
-Loftify 是个 LOFTER 第三方客户端，Flutter 写的。我这份是个人 fork。跟着上游更新，然后在上面改 UI、改性能、修 bug。不打算合回去。
+Loftify 是个 LOFTER 第三方客户端，Flutter 写的。我这份是个人 fork，上游是 Robert-Stackflow 的 Loftify。跟着上游更新，然后在上面改 UI、改性能、修 bug。不打算合回去。
 
 上游把看的部分都做好了：推荐、订阅、搜索、收藏、足迹、个人主页、手势密码。我不加新功能，只改这些功能的样子和速度。
 

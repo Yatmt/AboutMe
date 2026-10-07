@@ -1,0 +1,20 @@
+---
+/**
+ * A redaction bar.
+ *
+ * A real element rather than a pseudo-element, for two reasons: the motion
+ * layer refuses pseudo-element selectors outright (see guards.ts), and the bar
+ * is itself the measurement — its width is the length of what was removed,
+ * which is the whole point of G—03. `--redact-w` is set inline so the width is
+ * part of the markup, where a reader counting characters can find it.
+ */
+interface Props {
+  /** how many characters were removed, in `ch` */
+  width?: number
+}
+
+const { width = 6 } = Astro.props
+---
+
+<span class="redact" style={`--redact-w: ${width}ch`} aria-hidden="true"></span>
+<span class="sr-only">redacted</span>

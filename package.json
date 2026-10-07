@@ -12,17 +12,23 @@
     "new:post": "node scripts/new-post.mjs",
     "new:experiment": "node scripts/new-experiment.mjs",
     "sync:fonts": "node scripts/sync-fonts.mjs",
-    "smoke:motion": "node scripts/smoke-motion.mjs dist"
+    "smoke:motion": "node scripts/smoke-motion.mjs dist",
+    "check": "astro check",
+    "gate:seal": "node scripts/seal.mjs",
+    "gate:open": "node scripts/seal.mjs --open",
+    "smoke:gate": "node scripts/smoke-gate.mjs"
   },
   "dependencies": {
-    "@astrojs/mdx": "^3.1.9",
-    "@astrojs/rss": "^4.0.11",
-    "astro": "^4.16.18",
+    "@astrojs/mdx": "^8.0.3",
+    "@astrojs/rss": "^4.0.19",
+    "astro": "^7.3.6",
     "gsap": "^3.15.0"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.10",
     "@types/node": "^22.10.2",
     "jsdom": "^30.0.1",
-    "misans": "^4.1.0"
+    "misans": "^4.1.0",
+    "typescript": "^5.9.3"
   }
 }

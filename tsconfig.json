@@ -1,5 +1,8 @@
 {
   "extends": "astro/tsconfigs/strict",
+  // Without this, `astro check` walks the build output too and reports ~50
+  // diagnostics against minified chunks (dist/_astro/hoisted.*.js).
+  "exclude": ["dist"],
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {

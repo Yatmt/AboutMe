@@ -7,7 +7,7 @@ export async function getStaticPaths() {
   // the RSS feed hid them.
   const posts = (await getCollection('blog')).filter((post) => !post.data.draft)
   return posts.map((post) => ({
-    params: { slug: post.slug },
+    params: { slug: post.id },
     props: { post },
   }))
 }

@@ -100,7 +100,7 @@ const years = [...new Set(allPosts.map((p) => p.data.date.getFullYear()))].sort(
           <ul class="rows">
             {yearPosts.map((post) => (
               <li>
-                <a href={`/blog/${post.slug}`} class="row-link">
+                <a href={`/blog/${post.id}`} class="row-link">
                   <span class="row-date">{formatDate(post.data.date)}</span>
                   <span class="row-title">{post.data.title}</span>
                   <span class="row-tag">NOTE</span>

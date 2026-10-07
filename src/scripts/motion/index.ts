@@ -8,8 +8,9 @@
  * everything after the first load must be driven by listeners, never by
  * re-executing this file.
  *
- * Registration order matters for one thing only: `intro` must register before
- * `reveal`, because reveal waits on the intro handshake.
+ * Registration order matters in exactly two places: `intro` before `reveal`
+ * (reveal waits on the intro handshake), and `reveal` before `hero` (hero
+ * scatters the `.char` spans that reveal's setup creates).
  *
  * ── Why this file tracks a generation ──────────────────────────────────────
  *
@@ -39,6 +40,13 @@ import { prefersReducedMotion } from './guards'
 // ── Effect registration (order-sensitive: intro before reveal) ────────────
 import './effects/intro'
 import './effects/reveal'
+// `hero` is the exit pass. It reads `.hero-title .char`, which `reveal` builds in
+// its own setup, so it must register AFTER reveal or it finds no characters and
+// silently does nothing — which is what it did: this import was missing from the
+// list since the effect was written, so the hero exit and the scroll cue never ran.
+import './effects/hero'
+import './effects/gate'
+import './effects/gate-plates'
 import './effects/velocity'
 import './effects/parallax'
 import './effects/ambient'
