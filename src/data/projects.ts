@@ -53,17 +53,6 @@ export const projectsData: ProjectItem[] = [
 		website: "https://translate.yatmt.site",
 		year: "2026",
 	},
-	{
-		key: "tbs-wiki-zh",
-		title: "The Broken Script 中文维基",
-		summary:
-			"搭建于灰机 Wiki 的 Minecraft 模组《The Broken Script》中文资料站，采用黑红极简风格、自定义 TabberNeue 与高性能 Lua 数据模块。",
-		category: "wiki",
-		phase: "building",
-		technologies: ["MediaWiki", "Lua", "CSS", "HuijiWiki"],
-		icon: "material-symbols:terminal-rounded",
-		year: "2026",
-	},
 ];
 
 export function getProjectsList(): ProjectItem[] {

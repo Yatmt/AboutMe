@@ -18,8 +18,8 @@ export const gamesData: GameItem[] = [
 		featured: true,
 	},
 	{
-		id: "minecraft-tbs",
-		name: "Minecraft（含 The Broken Script）",
+		id: "minecraft",
+		name: "Minecraft",
 		developer: "Mojang Studios",
 		category: "sandbox",
 		status: "playing",
@@ -27,9 +27,9 @@ export const gamesData: GameItem[] = [
 		rating: 5,
 		platform: "PC",
 		year: "2011",
-		tags: ["Sandbox", "Modded", "The Broken Script"],
+		tags: ["Sandbox", "Survival", "Building"],
 		description:
-			"无限可能的方块沙盒，常年折腾各种玩法与氛围向恐怖模组，也在灰机 Wiki 维护着《The Broken Script》中文资料站。",
+			"无限可能的方块沙盒世界，建造、生存与折腾各类玩法和模组。",
 		link: "https://www.minecraft.net/",
 		featured: true,
 	},
