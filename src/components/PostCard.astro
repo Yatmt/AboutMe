@@ -1,0 +1,43 @@
+---
+import { estimateReadingMinutes, formatDate, type BlogPost } from '@/lib/posts'
+
+interface Props {
+  post: BlogPost
+  variant?: 'filled' | 'outlined' | 'elevated'
+}
+
+const { post, variant = 'filled' } = Astro.props
+const readingMinutes = estimateReadingMinutes(post.body)
+---
+
+<m3e-card
+  class="post-card"
+  variant={variant}
+  actionable
+  href={`/blog/${post.id}`}
+  data-title={post.data.title.toLowerCase()}
+  data-desc={post.data.description.toLowerCase()}
+  data-tags={post.data.tags.join(',')}
+>
+  <div slot="content">
+    <div class="post-card-meta">
+      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+      <span>·</span>
+      <span>约 {readingMinutes} 分钟阅读</span>
+    </div>
+
+    <h3 class="post-card-title">{post.data.title}</h3>
+
+    {post.data.description && <p class="post-card-desc">{post.data.description}</p>}
+
+    {
+      post.data.tags.length > 0 && (
+        <div class="post-card-tags">
+          {post.data.tags.map((tag) => (
+            <span class="tag-pill">#{tag}</span>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</m3e-card>

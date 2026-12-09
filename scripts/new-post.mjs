@@ -1,37 +1,43 @@
-import { writeFileSync, existsSync } from 'fs'
-import { join } from 'path'
+#!/usr/bin/env node
+import fs from 'node:fs'
+import path from 'node:path'
 
-const title = process.argv[2]
+const title = process.argv.slice(2).join(' ').trim()
 if (!title) {
-  console.error('用法: npm run new:post "文章标题"')
+  console.error('用法: npm run new:post -- "文章标题"')
   process.exit(1)
 }
 
-const slug = title
-  .toLowerCase()
-  .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-')
-  .replace(/^-|-$/g, '')
+const now = new Date()
+const pad = (n) => String(n).padStart(2, '0')
+const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
-const date = new Date().toISOString().split('T')[0]
-const content = `---
-title: "${title}"
+const slugBase = title
+  .toLowerCase()
+  .replace(/[^\p{L}\p{N}\s-]/gu, '')
+  .trim()
+  .replace(/\s+/g, '-')
+
+const filename = `${date}-${slugBase || 'post'}.md`
+const targetDir = path.resolve('src/content/blog')
+const targetFile = path.join(targetDir, filename)
+
+fs.mkdirSync(targetDir, { recursive: true })
+
+if (fs.existsSync(targetFile)) {
+  console.error(`文件已存在: ${targetFile}`)
+  process.exit(1)
+}
+
+const template = `---
+title: "${title.replace(/"/g, '\\"')}"
 description: ""
-date: ${date}
+pubDate: ${date}
 tags: []
-draft: true
+draft: false
 ---
 
-## 开始写作
-
-在这里写你的内容...
 `
 
-const filePath = join(process.cwd(), 'src', 'content', 'blog', `${slug}.md`)
-if (existsSync(filePath)) {
-  console.error(`文件已存在: ${filePath}`)
-  process.exit(1)
-}
-
-writeFileSync(filePath, content, 'utf-8')
-console.log(`✅ 已创建: ${filePath}`)
-console.log(`   记得把 draft: true 改为 false 再发布`)
+fs.writeFileSync(targetFile, template, 'utf8')
+console.log(`已创建文章: src/content/blog/${filename}`)

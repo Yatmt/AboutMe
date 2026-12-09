@@ -1,22 +1,20 @@
 import rss from '@astrojs/rss'
-import { getCollection } from 'astro:content'
-import { site } from '../data/site'
-import { sortPostsByDate } from '../lib/utils'
+import type { APIContext } from 'astro'
+import { site } from '@/data/site'
+import { getPublishedPosts } from '@/lib/posts'
 
-export async function GET(context: any) {
-  const allPosts = await getCollection('blog')
-  const posts = sortPostsByDate(allPosts)
-  
+export async function GET(context: APIContext) {
+  const posts = await getPublishedPosts()
+
   return rss({
-    title: site.name,
+    title: site.title,
     description: site.description,
-    site: context.site,
+    site: context.site ?? site.url,
     items: posts.map((post) => ({
       title: post.data.title,
-      pubDate: post.data.date,
       description: post.data.description,
+      pubDate: post.data.pubDate,
       link: `/blog/${post.id}/`,
     })),
-    customData: `<language>zh-CN</language>`,
   })
 }

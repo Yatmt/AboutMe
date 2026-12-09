@@ -1,161 +1,107 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro'
-import GeometricFrame from '../../components/GeometricFrame.astro'
-import { getCollection } from 'astro:content'
-import { sortPostsByDate, formatDate, getAllTags } from '../../lib/utils'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import PostCard from '@/components/PostCard.astro'
+import EmptyState from '@/components/EmptyState.astro'
+import { getAllTags, getPublishedPosts } from '@/lib/posts'
 
-const allPosts = sortPostsByDate(await getCollection('blog'))
-const tags = getAllTags(allPosts)
-const years = [...new Set(allPosts.map((p) => p.data.date.getFullYear()))].sort((a, b) => b - a)
+const posts = await getPublishedPosts()
+const tags = getAllTags(posts)
 ---
 
-<BaseLayout title="Notes">
-  {/* ARCHIVE HEADER */}
-  <section class="archive-head">
-    <div class="wrap grid-12">
-      <div style="grid-column: 1 / span 8; position: relative;">
-        <div class="measure" style="margin-bottom: 20px;">Note Index</div>
-        <h1 class="archive-title rise" data-depth="1">Notes<span class="accent">.</span></h1>
-        <p class="archive-lead rise">
-          {allPosts.length > 0 ? `${allPosts.length} 条笔记，都在下面。` : '归档为空。'}
-        </p>
-        <blockquote style="font-size: 11px; opacity: 0.7; margin-top: 20px; font-style: italic; max-width: 46ch;">
-          "不懂得外语的人，对自己的语言也一无所知。" — Johann Wolfgang von Goethe
-        </blockquote>
-        <GeometricFrame size="large" variant="grid" />
-      </div>
-      <div style="grid-column: 10 / span 3; align-self: end;">
-        <div class="infobox" style="margin-top: 40px;">
-          <div class="infobox-title">
-            <span>Archive Stats</span>
-            <span class="fig">DATA—02</span>
-          </div>
-          <div class="infobox-row">
-            <span class="infobox-key">Total</span>
-            <span class="infobox-leader"></span>
-            <span class="infobox-val">{allPosts.length}</span>
-          </div>
-          <div class="infobox-row">
-            <span class="infobox-key">Years</span>
-            <span class="infobox-leader"></span>
-            <span class="infobox-val">{years.length}</span>
-          </div>
-          <div class="infobox-row">
-            <span class="infobox-key">Tags</span>
-            <span class="infobox-leader"></span>
-            <span class="infobox-val">{tags.length}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+<BaseLayout title="文章" description="全部博客文章与标签筛选。">
+  <div class="section-header">
+    <m3e-heading class="section-title" variant="headline" size="medium" level="1">
+      文章
+    </m3e-heading>
+    <span style="color:var(--md-sys-color-on-surface-variant);font-size:0.875rem;">
+      共 {posts.length} 篇
+    </span>
+  </div>
 
-  {/* TAG FILTER — rendered only when there is something to filter.
-      These used to be `href="#tag-…"` anchors, and no element with that id
-      existed anywhere, so clicking one did nothing. They are plain markers
-      until there are enough posts to justify real filtering. */}
-  {tags.length > 0 && (
-    <section class="section">
-      <div class="wrap">
-        <div class="sec-head">
-          <h2>Keywords</h2>
-          <span class="sec-no"><span class="sec-no-dot" aria-hidden="true"></span>SEC. 01 — Index</span>
+  {
+    posts.length > 0 ? (
+      <>
+        <div class="blog-controls">
+          <m3e-search-bar class="blog-search" clearable clear-label="清空搜索">
+            <m3e-icon slot="leading" name="search" />
+            <input
+              id="blog-search-input"
+              slot="input"
+              type="search"
+              placeholder="搜索标题或摘要…"
+              aria-label="搜索文章"
+            />
+          </m3e-search-bar>
+
+          {tags.length > 0 && (
+            <m3e-filter-chip-set id="blog-tag-filter" aria-label="按标签筛选">
+              {tags.map(({ tag, count }) => (
+                <m3e-filter-chip value={tag}>
+                  {tag} ({count})
+                </m3e-filter-chip>
+              ))}
+            </m3e-filter-chip-set>
+          )}
         </div>
-        <div class="tag-cloud">
-          {tags.map((tag, i) => (
-            <span class={`tag ${i % 3 === 0 ? 'tag--solid' : ''}`}>{tag}</span>
+
+        <div id="blog-post-grid" class="post-grid">
+          {posts.map((post) => (
+            <PostCard post={post} variant="outlined" />
           ))}
         </div>
-      </div>
-    </section>
-  )}
 
-  {/* EMPTY STATE */}
-  {allPosts.length === 0 && (
-    <section class="section">
-      <div class="wrap">
-        <div class="sec-head">
-          <h2>Entries</h2>
-          <span class="sec-no"><span class="sec-no-dot" aria-hidden="true"></span>SEC. 02 — Void</span>
+        <div id="blog-no-match" style="display:none;margin-top:16px;">
+          <EmptyState title="没有匹配的文章" description="换个关键词或取消标签筛选试试。" />
         </div>
-        <p class="measure" style="margin-bottom: 20px;">No entries on record</p>
-        <p class="small" style="line-height: 1.8; opacity: 0.75; max-width: 46ch;">
-          归档为空。写第一篇用 <code class="mono">npm run new:post "标题"</code>，
-          去掉 frontmatter 里的 <code class="mono">draft: true</code> 就会出现在这里。
-        </p>
-      </div>
-    </section>
-  )}
-
-  {/* CHRONOLOGICAL LIST */}
-  {years.map((year) => {
-    const yearPosts = allPosts.filter((p) => p.data.date.getFullYear() === year)
-    return (
-      <section class="section">
-        <div class="wrap">
-          <div class="sec-head">
-            <h2>{year}</h2>
-            <span class="sec-no"><span class="sec-no-dot" aria-hidden="true"></span>{yearPosts.length} entries</span>
-          </div>
-          <ul class="rows">
-            {yearPosts.map((post) => (
-              <li>
-                <a href={`/blog/${post.id}`} class="row-link">
-                  <span class="row-date">{formatDate(post.data.date)}</span>
-                  <span class="row-title">{post.data.title}</span>
-                  <span class="row-tag">NOTE</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      </>
+    ) : (
+      <EmptyState />
     )
-  })}
+  }
 
-  {/* FOOTER NOTE */}
-  <section class="section">
-    <div class="wrap grid-12">
-      <div style="grid-column: 1 / span 6;">
-        <blockquote>
-          "对于不可言说之物，必须保持沉默。" — Ludwig Wittgenstein
-        </blockquote>
-      </div>
-      <div style="grid-column: 8 / span 5; align-self: center;">
-        <p class="small" style="line-height: 1.7; opacity: 0.8;">
-          发布之后不再改动。
-        </p>
-      </div>
-    </div>
-  </section>
+  <script>
+    function initBlogFilters() {
+      const searchInput = document.getElementById('blog-search-input') as HTMLInputElement | null
+      const tagSet = document.getElementById('blog-tag-filter')
+      const grid = document.getElementById('blog-post-grid')
+      const emptyBox = document.getElementById('blog-no-match')
+      if (!grid) return
+
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.post-card'))
+
+      const applyFilters = () => {
+        const keyword = (searchInput?.value || '').trim().toLowerCase()
+        const selectedTags = new Set(
+          Array.from(tagSet?.querySelectorAll('m3e-filter-chip[selected]') ?? [])
+            .map((el) => el.getAttribute('value') || '')
+            .filter(Boolean)
+        )
+
+        let visible = 0
+        for (const card of cards) {
+          const title = card.dataset.title || ''
+          const desc = card.dataset.desc || ''
+          const cardTags = (card.dataset.tags || '').split(',').filter(Boolean)
+
+          const matchKeyword = !keyword || title.includes(keyword) || desc.includes(keyword)
+          const matchTags =
+            selectedTags.size === 0 || [...selectedTags].every((tag) => cardTags.includes(tag))
+
+          const show = matchKeyword && matchTags
+          card.style.display = show ? '' : 'none'
+          if (show) visible += 1
+        }
+
+        if (emptyBox) {
+          emptyBox.style.display = visible === 0 ? '' : 'none'
+        }
+      }
+
+      searchInput?.addEventListener('input', applyFilters)
+      tagSet?.addEventListener('change', applyFilters)
+    }
+
+    initBlogFilters()
+    document.addEventListener('astro:page-load', initBlogFilters)
+  </script>
 </BaseLayout>
-
-<style>
-  .archive-head {
-    padding: 96px 0 80px;
-    border-bottom: 1px solid var(--ink);
-    position: relative;
-    /* no `overflow: hidden` here — it clipped the bleeding GeometricFrame.
-       The page-level `html { overflow-x: clip }` already contains the bleed. */
-  }
-
-  .archive-title {
-    font-size: var(--fs-display);
-    font-weight: 900;
-    letter-spacing: -0.04em;
-    line-height: 0.88;
-    text-transform: uppercase;
-    margin-bottom: 28px;
-  }
-
-  .archive-lead {
-    font-size: var(--fs-small);
-    line-height: 1.75;
-    max-width: 52ch;
-    opacity: 0.85;
-  }
-
-  @media (max-width: 960px) {
-    .archive-head { padding: 64px 0 56px; }
-  }
-</style>
