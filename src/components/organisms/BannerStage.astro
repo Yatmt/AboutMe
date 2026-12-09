@@ -1025,7 +1025,7 @@ const initialMobileBanner = page === "home";
 
 		.banner-stage__scrim
 			z-index: 1
-			background: radial-gradient(ellipse 68% 60% at 50% 48%, color-mix(in srgb, var(--mc-surface, #ffffff) 46%, transparent) 0%, color-mix(in srgb, var(--mc-surface, #ffffff) 12%, transparent) 70%, transparent 100%)
+			background: radial-gradient(ellipse 68% 60% at 50% 48%, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.12) 70%, rgba(255, 255, 255, 0) 100%)
 			pointer-events: none
 
 		:global(html.dark) .banner-stage__scrim
@@ -1040,7 +1040,7 @@ const initialMobileBanner = page === "home";
 			padding: 4rem 1.5rem 2rem
 			color: var(--mc-on-surface, #1a1c1e)
 			text-align: center
-			text-shadow: 0 1px 14px color-mix(in srgb, var(--mc-surface, #ffffff) 78%, transparent)
+			text-shadow: 0 1px 14px rgba(255, 255, 255, 0.78)
 			pointer-events: none
 
 		:global(html.dark) .banner-stage__copy
@@ -1107,7 +1107,7 @@ const initialMobileBanner = page === "home";
 		.banner-stage__context-divider
 			width: var(--m3e-space-12)
 			height: 1px
-			background: color-mix(in srgb, var(--mc-on-surface, #1a1c1e) 42%, transparent)
+			background: var(--mc-outline, rgba(26, 28, 30, 0.42))
 
 		:global(html.dark) .banner-stage__context-divider
 			background: rgba(255, 255, 255, 0.72)
