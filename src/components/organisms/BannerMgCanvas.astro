@@ -1,13 +1,15 @@
 ---
 /**
- * Sculptural Material 3 Expressive (M3E) Personal Blog Banner MG.
+ * Full-bleed Material 3 Expressive (MD3E) Shape Collage Banner MG.
  *
- * Anti-corporate, editorial, tactile motion graphics:
- * - Zero Plexus networks, zero neon glows, zero frantic slideshow cuts.
- * - Calm matte pure-blue tonal canvas derived live from Shirone's `--mc-*` HCT tokens.
- * - Generous negative space around the center title (`Yatmt`), framed asymmetrically by
- *   large official M3E morphing shapes (`loadingShapes`), elastic spring-driven pills,
- *   clean squircle/circle beads, and a gentle M3E wavy ribbon.
+ * Authentic MD3E visual language:
+ * - Rich, tightly-composed, full-bleed collage of official M3E Expressive morphing shapes
+ *   (`loadingShapes` scalloped cookies, clovers, flowers, puffy polygons), corner-morphing
+ *   squircles/pills, and M3E wavy tracks — eliminating empty voids while keeping a deep tonal
+ *   center pillow behind `Yatmt` for crisp readability.
+ * - Multi-step HCT tonal hierarchy read live from Shirone's `--mc-*` CSS custom properties
+ *   (pure blue default `hue: 245`, syncing automatically with light/dark mode & palette changes).
+ * - Staggered M3E spatial-spring wave choreography (snappy elastic morph + squash-and-stretch).
  */
 ---
 
@@ -26,14 +28,15 @@
 	} from "@constants/constants";
 	import { prefersReducedMotion } from "@utils/motion";
 
-	interface EditorialBluePalette {
-		canvasBg: string;
-		canvasBgBottom: string;
-		tonalBack: string;
+	interface M3eCollagePalette {
+		bg: string;
+		bgLower: string;
+		tonalDeep: string;
+		tonalRich: string;
 		tonalMid: string;
 		tonalSoft: string;
 		tonalBright: string;
-		accentCrisp: string;
+		accentIce: string;
 		strokeSoft: string;
 		strokeCrisp: string;
 	}
@@ -42,16 +45,11 @@
 	const M3E_SCALE = loadingShapes.indeterminate.scale;
 	const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-	// M3E Expressive Spring (playful, elastic settle — never robotic)
+	// M3E Expressive Spatial Spring (tactile elastic overshoot)
 	function m3eSpring(t: number): number {
 		const x = clamp01(t);
 		if (x === 0 || x === 1) return x;
-		return 1 - Math.exp(-6.4 * x) * Math.cos(8.8 * x);
-	}
-
-	function easeInOutQuart(t: number): number {
-		const x = clamp01(t);
-		return x < 0.5 ? 8 * x * x * x * x : 1 - (-2 * x + 2) ** 4 / 2;
+		return 1 - Math.exp(-6.2 * x) * Math.cos(9.2 * x);
 	}
 
 	function parseRgb(color: string, fb: [number, number, number]): [number, number, number] {
@@ -73,7 +71,7 @@
 
 	function mix(a: string, b: string, ratio: number, alpha = 1): string {
 		const [r1, g1, b1] = parseRgb(a, [24, 90, 219]);
-		const [r2, g2, b2] = parseRgb(b, [12, 34, 78]);
+		const [r2, g2, b2] = parseRgb(b, [10, 30, 74]);
 		const t = clamp01(ratio);
 		const r = Math.round(r1 + (r2 - r1) * t);
 		const g = Math.round(g1 + (g2 - g1) * t);
@@ -88,47 +86,43 @@
 		return `rgba(${r}, ${g}, ${b}, ${clamp01(alpha).toFixed(3)})`;
 	}
 
-	function readPalette(): EditorialBluePalette {
+	function readPalette(): M3eCollagePalette {
 		const cs = getComputedStyle(document.documentElement);
 		const dark = document.documentElement.classList.contains("dark");
 		const read = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb;
 
-		const primary = read("--mc-primary", dark ? "#ADC6FF" : "#1D5FE0");
+		const primary = read("--mc-primary", dark ? "#ADC6FF" : "#1B5FE2");
 		const primaryFixed = read("--mc-primary-fixed", "#D8E2FF");
 		const primaryFixedDim = read("--mc-primary-fixed-dim", "#ADC6FF");
 		const onPrimaryFixed = read("--mc-on-primary-fixed", "#001A41");
 		const onPrimaryFixedVariant = read("--mc-on-primary-fixed-variant", "#004494");
 
 		if (dark) {
-			// Matte, calm deep ink-blue (editorial dark mode, zero harsh neon)
-			const canvasBg = mix(onPrimaryFixed, "#0B162C", 0.45);
-			const canvasBgBottom = mix(onPrimaryFixed, onPrimaryFixedVariant, 0.34);
 			return {
-				canvasBg,
-				canvasBgBottom,
-				tonalBack: mix(onPrimaryFixed, onPrimaryFixedVariant, 0.56),
-				tonalMid: mix(onPrimaryFixedVariant, primaryFixedDim, 0.24),
-				tonalSoft: mix(onPrimaryFixedVariant, primaryFixedDim, 0.48),
-				tonalBright: primaryFixedDim,
-				accentCrisp: primaryFixed,
-				strokeSoft: withAlpha(primaryFixedDim, 0.28),
-				strokeCrisp: withAlpha(primaryFixed, 0.58),
+				bg: mix(onPrimaryFixed, "#071226", 0.42),
+				bgLower: mix(onPrimaryFixed, onPrimaryFixedVariant, 0.25),
+				tonalDeep: mix(onPrimaryFixed, onPrimaryFixedVariant, 0.45),
+				tonalRich: mix(onPrimaryFixedVariant, primaryFixedDim, 0.16),
+				tonalMid: mix(onPrimaryFixedVariant, primaryFixedDim, 0.36),
+				tonalSoft: mix(onPrimaryFixedVariant, primaryFixedDim, 0.56),
+				tonalBright: mix(primaryFixedDim, primaryFixed, 0.28),
+				accentIce: primaryFixed,
+				strokeSoft: withAlpha(primaryFixedDim, 0.36),
+				strokeCrisp: withAlpha(primaryFixed, 0.72),
 			};
 		}
 
-		// Clean, airy, matte pure-blue (M3E light mode editorial poster feel)
-		const canvasBg = mix(onPrimaryFixedVariant, primary, 0.65);
-		const canvasBgBottom = mix(primary, primaryFixedDim, 0.16);
 		return {
-			canvasBg,
-			canvasBgBottom,
-			tonalBack: mix(onPrimaryFixedVariant, primary, 0.28),
-			tonalMid: mix(primary, primaryFixedDim, 0.32),
-			tonalSoft: mix(primary, primaryFixed, 0.52),
+			bg: mix(onPrimaryFixedVariant, primary, 0.48),
+			bgLower: mix(primary, primaryFixedDim, 0.12),
+			tonalDeep: mix(onPrimaryFixed, onPrimaryFixedVariant, 0.62),
+			tonalRich: mix(onPrimaryFixedVariant, primary, 0.24),
+			tonalMid: mix(primary, primaryFixedDim, 0.28),
+			tonalSoft: mix(primary, primaryFixedDim, 0.52),
 			tonalBright: primaryFixedDim,
-			accentCrisp: primaryFixed,
-			strokeSoft: withAlpha(primaryFixed, 0.32),
-			strokeCrisp: withAlpha("#FFFFFF", 0.68),
+			accentIce: primaryFixed,
+			strokeSoft: withAlpha(primaryFixed, 0.40),
+			strokeCrisp: withAlpha("#FFFFFF", 0.78),
 		};
 	}
 
@@ -161,22 +155,38 @@
 		c.closePath();
 	}
 
-	/**
-	 * Step-based M3E morph clock: holds each expressive shape gracefully, then
-	 * transitions smoothly with elastic spring physics into the next shape.
-	 */
+	// Draw an M3E scalloped cookie / starburst rosette (authentic M3E Expressive shape token)
+	function pathScallopedCookie(
+		c: CanvasRenderingContext2D,
+		petals: number,
+		outerR: number,
+		depth: number,
+	) {
+		const steps = petals * 16;
+		c.beginPath();
+		for (let i = 0; i <= steps; i++) {
+			const a = (i / steps) * Math.PI * 2;
+			const r = outerR * (1 - depth * 0.5 + depth * 0.5 * Math.cos(petals * a));
+			const x = Math.cos(a) * r;
+			const y = Math.sin(a) * r;
+			if (i === 0) c.moveTo(x, y);
+			else c.lineTo(x, y);
+		}
+		c.closePath();
+	}
+
 	function sampleMorphStep(time: number, stepDur: number, offset: number) {
 		const shifted = time / stepDur + offset;
 		const idx = Math.floor(shifted);
 		const frac = shifted - idx;
-		// 55% calm hold/breathe, 45% elastic spring morph & rotation
-		const moveFrac = clamp01((frac - 0.55) / 0.45);
+		// 48% hold, 52% playful M3E spatial spring morph
+		const moveFrac = clamp01((frac - 0.48) / 0.52);
 		const eased = m3eSpring(moveFrac);
 		return {
 			morphIdx: idx % M3E_MORPHS.length,
 			morphProgress: clamp01(eased),
 			stepAngle: (idx + eased) * (Math.PI / 4),
-			squash: 1 + Math.sin(moveFrac * Math.PI) * 0.06,
+			squash: 1 + Math.sin(moveFrac * Math.PI) * 0.075,
 		};
 	}
 
@@ -201,7 +211,7 @@
 		let dpr = 1;
 		let rafId: number | null = null;
 		let lastTime = performance.now();
-		let elapsed = 0.4;
+		let elapsed = 0.6;
 		let inViewport = true;
 		let pointerTargetX = 0;
 		let pointerTargetY = 0;
@@ -231,198 +241,251 @@
 			const p = palette;
 			const unit = Math.min(width, height);
 			const isCompact = width < 768;
-			const px = pointerX * 14;
+			const px = pointerX * 15;
 			const py = pointerY * 9;
 
-			// 1. Calm matte tonal blue backdrop (clean vertical paper-poster gradient)
-			const bg = ctx.createLinearGradient(0, 0, 0, height);
-			bg.addColorStop(0, p.canvasBg);
-			bg.addColorStop(1, p.canvasBgBottom);
+			// 1. Matte pure-blue base surface
+			const bg = ctx.createLinearGradient(0, 0, width * 0.35, height);
+			bg.addColorStop(0, p.bg);
+			bg.addColorStop(1, p.bgLower);
 			ctx.fillStyle = bg;
 			ctx.fillRect(0, 0, width, height);
 
-			// 2. Large architectural tonal anchor shapes tucked into outer corners
-			//    Creates an indie editorial collage feel while keeping center 100% calm
-			const leftAnchor = sampleMorphStep(t, 4.2, 0.0);
-			const leftX = (isCompact ? 0.04 : 0.10) * width + px * 0.45;
-			const leftY = 0.56 * height + Math.sin(t * 0.7) * unit * 0.025 + py * 0.45;
-			const leftSize = unit * (isCompact ? 0.85 : 1.05);
-
-			// Back shadow-tone silhouette (offset slightly for tactile layered paper depth)
+			// 2. Back-plane full-bleed M3E tonal tiles (eliminates empty voids across the entire width!)
+			//    2a. Center calm deep-tonal scalloped pillow behind `Yatmt` (high contrast + fills center!)
+			const centerStep = sampleMorphStep(t, 4.6, 0.35);
 			ctx.save();
-			ctx.translate(leftX - unit * 0.03, leftY + unit * 0.03);
-			ctx.rotate(leftAnchor.stepAngle * 0.65);
-			pathM3eMorph(ctx, leftAnchor.morphIdx, leftAnchor.morphProgress, leftSize * 1.08);
-			ctx.fillStyle = p.tonalBack;
+			ctx.translate(width * 0.5 + px * 0.25, height * 0.49 + py * 0.25);
+			ctx.rotate(t * 0.08 + centerStep.stepAngle * 0.25);
+			pathScallopedCookie(ctx, 12, unit * (isCompact ? 0.54 : 0.64), 0.09);
+			ctx.fillStyle = withAlpha(p.tonalDeep, 0.72);
 			ctx.fill();
 			ctx.restore();
 
-			// Front sculptural M3E shape (left)
+			//    2b. Upper-left-center tilted stadium pill bridging left & center
+			const topLeftBreath = Math.sin(t * 0.85) * 0.04;
 			ctx.save();
-			ctx.translate(leftX, leftY);
-			ctx.rotate(leftAnchor.stepAngle);
-			ctx.scale(leftAnchor.squash, 2 - leftAnchor.squash);
-			pathM3eMorph(ctx, leftAnchor.morphIdx, leftAnchor.morphProgress, leftSize);
+			ctx.translate(width * 0.33 + px * 0.4, height * 0.14 + py * 0.4);
+			ctx.rotate(-0.34 + topLeftBreath);
+			const pillW = unit * (isCompact ? 0.52 : 0.64);
+			const pillH = unit * 0.24;
+			ctx.fillStyle = p.tonalRich;
+			ctx.beginPath();
+			ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, pillH / 2);
+			ctx.fill();
+			ctx.restore();
+
+			//    2c. Upper-right-center scalloped 8-petal M3E cookie bridging center & right
+			const topRightStep = sampleMorphStep(t, 3.8, 0.15);
+			ctx.save();
+			ctx.translate(width * 0.68 + px * 0.45, height * 0.16 + py * 0.45);
+			ctx.rotate(topRightStep.stepAngle * 0.55);
+			pathScallopedCookie(ctx, 8, unit * (isCompact ? 0.26 : 0.31), 0.16);
 			ctx.fillStyle = p.tonalMid;
 			ctx.fill();
 			ctx.restore();
 
-			// Right sculptural M3E shape (upper-right counterbalance)
-			const rightAnchor = sampleMorphStep(t, 4.2, 0.5);
-			const rightX = (isCompact ? 0.96 : 0.90) * width + px * 0.55;
-			const rightY = 0.34 * height + Math.cos(t * 0.65) * unit * 0.025 + py * 0.55;
-			const rightSize = unit * (isCompact ? 0.78 : 0.96);
-
+			//    2d. Lower-left-center puffy M3E squircle peeking above bottom waves
+			const botLeftCycle = (t / 3.8 + 0.4) % 2;
+			const botLeftMorph =
+				botLeftCycle < 1
+					? m3eSpring(clamp01(botLeftCycle / 0.55))
+					: 1 - m3eSpring(clamp01((botLeftCycle - 1) / 0.55));
 			ctx.save();
-			ctx.translate(rightX + unit * 0.025, rightY + unit * 0.025);
-			ctx.rotate(-rightAnchor.stepAngle * 0.7);
-			pathM3eMorph(ctx, rightAnchor.morphIdx + 2, rightAnchor.morphProgress, rightSize * 1.06);
-			ctx.fillStyle = p.tonalBack;
+			ctx.translate(width * 0.36 + px * 0.5, height * 0.86 + py * 0.5);
+			ctx.rotate(0.18 + botLeftMorph * 0.35);
+			const blSz = unit * (isCompact ? 0.36 : 0.42);
+			// M3E corner-radius morphing between squircle and full circle!
+			const blRadius = blSz * (0.24 + botLeftMorph * 0.26);
+			ctx.fillStyle = p.tonalMid;
+			ctx.beginPath();
+			ctx.roundRect(-blSz / 2, -blSz / 2, blSz, blSz, blRadius);
 			ctx.fill();
 			ctx.restore();
 
+			//    2e. Lower-right-center tilted capsule + circle tandem
 			ctx.save();
-			ctx.translate(rightX, rightY);
-			ctx.rotate(-rightAnchor.stepAngle);
-			ctx.scale(rightAnchor.squash, 2 - rightAnchor.squash);
-			pathM3eMorph(ctx, rightAnchor.morphIdx + 2, rightAnchor.morphProgress, rightSize);
+			ctx.translate(width * 0.65 + px * 0.5, height * 0.86 + py * 0.5);
+			ctx.rotate(-0.24 - Math.sin(t * 0.9) * 0.05);
+			const brW = unit * 0.54;
+			const brH = unit * 0.22;
+			ctx.fillStyle = p.tonalRich;
+			ctx.beginPath();
+			ctx.roundRect(-brW / 2, -brH / 2, brW, brH, brH / 2);
+			ctx.fill();
+			ctx.restore();
+
+			// 3. Left Hero M3E Sculptural Cluster (full-bleed interlocking shapes)
+			const leftHero = sampleMorphStep(t, 3.8, 0.0);
+			const lx = (isCompact ? 0.04 : 0.08) * width + px * 0.55;
+			const ly = 0.50 * height + Math.sin(t * 0.75) * unit * 0.02 + py * 0.55;
+			const lSize = unit * (isCompact ? 0.86 : 1.06);
+
+			ctx.save();
+			ctx.translate(lx, ly);
+			ctx.rotate(leftHero.stepAngle);
+			ctx.scale(leftHero.squash, 2 - leftHero.squash);
+			pathM3eMorph(ctx, leftHero.morphIdx, leftHero.morphProgress, lSize);
+			ctx.fillStyle = p.tonalRich;
+			ctx.fill();
+			ctx.restore();
+
+			// Overlapping bright M3E 4-leaf clover (iconic M3E shape!) on left flank
+			const leftClover = sampleMorphStep(t, 3.8, 0.22);
+			ctx.save();
+			ctx.translate((isCompact ? 0.17 : 0.21) * width + px * 0.85, 0.36 * height + py * 0.85);
+			ctx.rotate(-leftClover.stepAngle * 0.85);
+			ctx.scale(leftClover.squash, 2 - leftClover.squash);
+			pathScallopedCookie(ctx, 4, unit * (isCompact ? 0.18 : 0.22), 0.24);
+			ctx.fillStyle = p.tonalSoft;
+			ctx.fill();
+			// Crisp inner dot cutout
+			ctx.fillStyle = p.accentIce;
+			ctx.beginPath();
+			ctx.arc(0, 0, unit * 0.048, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.restore();
+
+			// Corner-morphing M3E Expressive Tile (squircle <-> pill) at lower-left
+			const tileCycle = (t / 3.4) % 2;
+			const tileM =
+				tileCycle < 1
+					? m3eSpring(clamp01(tileCycle / 0.52))
+					: 1 - m3eSpring(clamp01((tileCycle - 1) / 0.52));
+			ctx.save();
+			ctx.translate((isCompact ? 0.18 : 0.23) * width + px * 0.95, 0.70 * height + py * 0.95);
+			ctx.rotate(-0.2 + tileM * (Math.PI / 4));
+			const tw = unit * (0.20 + tileM * 0.10);
+			const th = unit * (0.20 - tileM * 0.04);
+			const tr = Math.min(tw, th) * (0.26 + tileM * 0.24);
+			ctx.fillStyle = p.tonalBright;
+			ctx.beginPath();
+			ctx.roundRect(-tw / 2, -th / 2, tw, th, tr);
+			ctx.fill();
+			ctx.restore();
+
+			// 4. Right Hero M3E Sculptural Cluster (full-bleed interlocking shapes)
+			const rightHero = sampleMorphStep(t, 3.8, 0.5);
+			const rx = (isCompact ? 0.96 : 0.92) * width + px * 0.55;
+			const ry = 0.44 * height + Math.cos(t * 0.72) * unit * 0.02 + py * 0.55;
+			const rSize = unit * (isCompact ? 0.84 : 1.04);
+
+			ctx.save();
+			ctx.translate(rx, ry);
+			ctx.rotate(-rightHero.stepAngle);
+			ctx.scale(rightHero.squash, 2 - rightHero.squash);
+			pathM3eMorph(ctx, rightHero.morphIdx + 2, rightHero.morphProgress, rSize);
 			ctx.fillStyle = p.tonalSoft;
 			ctx.fill();
 			ctx.restore();
 
-			// 3. Playful floating M3E pill & squircle tracks on left/right flanks
-			//    Gentle elastic slide + settle (like M3E Switch / Slider tactile motion)
-			const pillCycle = (t / 3.6) % 2;
-			const pillSlide =
-				pillCycle < 1
-					? m3eSpring(clamp01(pillCycle / 0.55))
-					: 1 - m3eSpring(clamp01((pillCycle - 1) / 0.55));
-
-			// Left flank tactile capsule + rolling bead
-			if (!isCompact) {
-				const lx = width * 0.22 + px * 0.85;
-				const ly = height * 0.27 + py * 0.85;
-				const trackW = unit * 0.26;
-				const trackH = unit * 0.095;
-
-				ctx.save();
-				ctx.translate(lx, ly);
-				ctx.rotate(-0.22);
-				// Soft capsule track
-				ctx.fillStyle = p.tonalBack;
-				ctx.beginPath();
-				ctx.roundRect(-trackW / 2, -trackH / 2, trackW, trackH, trackH / 2);
-				ctx.fill();
-				// Tactile sliding thumb bead
-				const beadTravel = trackW - trackH;
-				const beadX = -beadTravel / 2 + pillSlide * beadTravel;
-				const beadR = trackH * 0.36;
-				ctx.fillStyle = p.accentCrisp;
-				ctx.beginPath();
-				ctx.arc(beadX, 0, beadR, 0, Math.PI * 2);
-				ctx.fill();
-				ctx.restore();
-
-				// Right-bottom flank tactile squircle & hollow ring pair
-				const rx = width * 0.78 + px * 0.9;
-				const ry = height * 0.70 + py * 0.9;
-				const sqCycle = (t / 3.6 + 0.5) % 2;
-				const sqRot =
-					(sqCycle < 1
-						? easeInOutQuart(clamp01(sqCycle / 0.6))
-						: 1 + easeInOutQuart(clamp01((sqCycle - 1) / 0.6))) *
-					(Math.PI / 2);
-
-				ctx.save();
-				ctx.translate(rx, ry);
-				ctx.rotate(sqRot);
-				const sq = unit * 0.145;
-				ctx.fillStyle = p.tonalBright;
-				ctx.globalAlpha = 0.85;
-				ctx.beginPath();
-				ctx.roundRect(-sq / 2, -sq / 2, sq, sq, sq * 0.34);
-				ctx.fill();
-
-				// Crisp nested dot
-				ctx.fillStyle = p.canvasBg;
-				ctx.globalAlpha = 0.9;
-				ctx.beginPath();
-				ctx.arc(0, 0, sq * 0.18, 0, Math.PI * 2);
-				ctx.fill();
-				ctx.restore();
-
-				// Clean hollow M3E circle accent near top-right
-				ctx.save();
-				ctx.translate(
-					width * 0.74 + Math.sin(t * 0.9) * 8 + px * 0.7,
-					height * 0.24 + Math.cos(t * 0.8) * 6 + py * 0.7,
-				);
-				ctx.strokeStyle = p.strokeCrisp;
-				ctx.lineWidth = 2.4;
-				ctx.beginPath();
-				ctx.arc(0, 0, unit * 0.055, 0, Math.PI * 2);
-				ctx.stroke();
-				ctx.restore();
-			}
-
-			// 4. Small playful M3E flower/star accents (matte flat, zero glow)
-			const smallLeft = sampleMorphStep(t, 3.2, 0.25);
+			// Overlapping bright M3E morphing flower at lower-right
+			const rightFlower = sampleMorphStep(t, 3.8, 0.72);
 			ctx.save();
-			ctx.translate(
-				(isCompact ? 0.18 : 0.25) * width + px * 1.1,
-				0.73 * height + Math.sin(t * 1.1) * 7 + py * 1.1,
-			);
-			ctx.rotate(smallLeft.stepAngle * 1.2);
-			pathM3eMorph(ctx, smallLeft.morphIdx + 1, smallLeft.morphProgress, unit * 0.11);
-			ctx.fillStyle = p.accentCrisp;
-			ctx.globalAlpha = 0.88;
+			ctx.translate((isCompact ? 0.83 : 0.79) * width + px * 0.9, 0.66 * height + py * 0.9);
+			ctx.rotate(rightFlower.stepAngle * 0.9);
+			ctx.scale(rightFlower.squash, 2 - rightFlower.squash);
+			pathM3eMorph(ctx, rightFlower.morphIdx + 1, rightFlower.morphProgress, unit * (isCompact ? 0.34 : 0.42));
+			ctx.fillStyle = p.tonalBright;
+			ctx.fill();
+			// Inner deep tonal hole for crisp M3E badge look
+			ctx.fillStyle = p.tonalDeep;
+			ctx.beginPath();
+			ctx.arc(0, 0, unit * 0.055, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.restore();
 
-			const smallRight = sampleMorphStep(t, 3.2, 0.75);
-			ctx.save();
-			ctx.translate(
-				(isCompact ? 0.84 : 0.79) * width + px * 1.05,
-				0.48 * height + Math.cos(t * 1.0) * 7 + py * 1.05,
-			);
-			ctx.rotate(-smallRight.stepAngle * 1.1);
-			pathM3eMorph(ctx, smallRight.morphIdx + 3, smallRight.morphProgress, unit * 0.085);
-			ctx.strokeStyle = p.strokeCrisp;
-			ctx.lineWidth = 2.5;
-			ctx.stroke();
-			ctx.restore();
+			// 5. Signature M3E Tactile Components (Expressive Switch Pill + Thick Wavy Track)
+			//    5a. Chunky M3E Expressive Switch Pill (upper-right flank)
+			if (!isCompact) {
+				const swCycle = (t / 3.4 + 0.3) % 2;
+				const swSlide =
+					swCycle < 1
+						? m3eSpring(clamp01(swCycle / 0.52))
+						: 1 - m3eSpring(clamp01((swCycle - 1) / 0.52));
+				const swX = width * 0.78 + px * 1.05;
+				const swY = height * 0.30 + py * 1.05;
+				const swW = unit * 0.28;
+				const swH = unit * 0.125;
 
-			// 5. Gentle M3E Wavy Squiggle accent (subtle signature detail, off-center)
-			const waveW = unit * (isCompact ? 0.28 : 0.34);
-			const waveX = (isCompact ? 0.14 : 0.16) * width + px * 0.65;
-			const waveY = 0.44 * height + py * 0.65;
-			const waveAmp = unit * 0.016;
+				ctx.save();
+				ctx.translate(swX, swY);
+				ctx.rotate(0.18);
+				ctx.fillStyle = p.tonalDeep;
+				ctx.beginPath();
+				ctx.roundRect(-swW / 2, -swH / 2, swW, swH, swH / 2);
+				ctx.fill();
+				// Elastic stretching M3E switch thumb
+				const travel = swW - swH;
+				const thumbX = -travel / 2 + swSlide * travel;
+				const stretch = 1 + Math.sin(clamp01(swCycle % 1 / 0.52) * Math.PI) * 0.22;
+				const thumbW = swH * 0.74 * stretch;
+				const thumbH = swH * 0.74 / Math.sqrt(stretch);
+				ctx.fillStyle = p.accentIce;
+				ctx.beginPath();
+				ctx.roundRect(thumbX - thumbW / 2, -thumbH / 2, thumbW, thumbH, thumbH / 2);
+				ctx.fill();
+				ctx.restore();
+			}
+
+			//    5b. Chunky M3E Wavy Progress Track (left-middle flank) + inactive track dot
+			const waveW = unit * (isCompact ? 0.30 : 0.38);
+			const waveX = (isCompact ? 0.14 : 0.14) * width + px * 0.75;
+			const waveY = 0.55 * height + py * 0.75;
+			const waveAmp = unit * 0.022;
+
 			ctx.save();
-			ctx.strokeStyle = p.strokeSoft;
-			ctx.lineWidth = 3.2;
+			ctx.strokeStyle = p.accentIce;
+			ctx.lineWidth = Math.max(4, unit * 0.016);
 			ctx.lineCap = "round";
 			ctx.beginPath();
-			const steps = 32;
+			const steps = 40;
 			for (let i = 0; i <= steps; i++) {
 				const u = i / steps;
 				const x = waveX + (u - 0.5) * waveW;
-				const y = waveY + Math.sin(u * Math.PI * 4 - t * 2.2) * waveAmp;
+				const y = waveY + Math.sin(u * Math.PI * 5 - t * 2.8) * waveAmp;
 				if (i === 0) ctx.moveTo(x, y);
 				else ctx.lineTo(x, y);
 			}
 			ctx.stroke();
 			ctx.restore();
 
-			// Clean curved arc accent framing the bottom-right lightly
+			//    5c. Crisp M3E Scalloped Outline Rings & Mini Star Accents bridging the composition
 			ctx.save();
-			ctx.translate(width * 0.86 + px * 0.5, height * 0.62 + py * 0.5);
-			ctx.strokeStyle = p.strokeSoft;
-			ctx.lineWidth = 3;
-			ctx.lineCap = "round";
-			const arcStart = t * 0.35;
-			ctx.beginPath();
-			ctx.arc(0, 0, unit * 0.19, arcStart, arcStart + Math.PI * 0.72);
+			ctx.translate(width * 0.31 + px * 0.8, height * 0.44 + Math.sin(t * 1.0) * 6 + py * 0.8);
+			ctx.rotate(t * 0.25);
+			pathScallopedCookie(ctx, 6, unit * 0.105, 0.14);
+			ctx.strokeStyle = p.strokeCrisp;
+			ctx.lineWidth = 2.6;
 			ctx.stroke();
+			ctx.restore();
+
+			ctx.save();
+			ctx.translate(width * 0.69 + px * 0.8, height * 0.50 + Math.cos(t * 1.0) * 6 + py * 0.8);
+			ctx.rotate(-t * 0.28);
+			pathScallopedCookie(ctx, 6, unit * 0.095, 0.14);
+			ctx.strokeStyle = p.strokeCrisp;
+			ctx.lineWidth = 2.6;
+			ctx.stroke();
+			ctx.restore();
+
+			// Two bright crisp M3E mini-stars framing upper-left & lower-right
+			const star1 = sampleMorphStep(t, 3.0, 0.1);
+			ctx.save();
+			ctx.translate(width * 0.30 + px * 1.1, height * 0.24 + py * 1.1);
+			ctx.rotate(star1.stepAngle);
+			pathScallopedCookie(ctx, 4, unit * 0.048, 0.36);
+			ctx.fillStyle = p.accentIce;
+			ctx.fill();
+			ctx.restore();
+
+			const star2 = sampleMorphStep(t, 3.0, 0.6);
+			ctx.save();
+			ctx.translate(width * 0.70 + px * 1.1, height * 0.74 + py * 1.1);
+			ctx.rotate(-star2.stepAngle);
+			pathScallopedCookie(ctx, 4, unit * 0.052, 0.36);
+			ctx.fillStyle = p.accentIce;
+			ctx.fill();
 			ctx.restore();
 		}
 
@@ -546,7 +609,7 @@
 		width: 100%
 		height: 100%
 		overflow: hidden
-		background: var(--mc-on-primary-fixed, #0B162C)
+		background: var(--mc-on-primary-fixed, #071226)
 
 	.banner-mg-canvas
 		display: block
