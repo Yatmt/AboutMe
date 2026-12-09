@@ -28,6 +28,12 @@ export const compassData: CompassShelf[] = [
 				image: "/assets/projects/doors-wiki-zh.webp",
 			},
 			{
+				label: "DOORS 中文创意维基",
+				href: "https://doors.yatmt.site",
+				note: "DOORS 同人创作与二创设定维基",
+				image: "https://static.wikitide.net/doorscnfansfanonhubwiki/6/6f/Logo.svg",
+			},
+			{
 				label: "中维圆方字体预览",
 				href: "https://doorswiki.github.io/font",
 				note: "开源 DOORS 风格中文字体在线试打",

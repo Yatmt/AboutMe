@@ -7,7 +7,7 @@ Ciallo～(∠・ω< )⌒☆ 我是 **Yatmt**。
 ## 我在折腾的东西
 
 - **应用与工具**：维护跨平台归档工具 [LoArchive](https://github.com/Yatmt/LoArchive)（Python + Vue + Tauri + `@m3e/web`），以及自建的 [DOORS 翻译平台](https://translate.yatmt.site)。
-- **维基与社区**：2026 年起参与维护 [DOORS 中文维基](https://zh.doorsgame.wiki) 与 **DOORS 中文创意维基**，负责 Citizen 皮肤深度定制与生态工具建设。
+- **维基与社区**：2026 年起参与维护 [DOORS 中文维基](https://zh.doorsgame.wiki) 与 [DOORS 中文创意维基](https://doors.yatmt.site)，负责 Citizen 皮肤深度定制与生态工具建设。
 - **字体与创作**：开发了开源 DOORS 风格中文字体 [中维圆方](https://doorswiki.github.io/font)（[GitHub](https://github.com/doorswiki/font)），平时也会用 DaVinci Resolve 和 GIMP 做点 PV 与视觉整活。
 
 完整作品与传送门可以在顶栏的 [项目](/projects/) 和 [罗盘](/compass/) 页面查看。

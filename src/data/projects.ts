@@ -49,7 +49,8 @@ export const projectsData: ProjectItem[] = [
 		category: "wiki",
 		phase: "building",
 		technologies: ["MediaWiki", "Citizen", "CSS", "Wikitext"],
-		icon: "material-symbols:auto-awesome-outline-rounded",
+		icon: "https://static.wikitide.net/doorscnfansfanonhubwiki/6/6f/Logo.svg",
+		website: "https://doors.yatmt.site",
 		year: "2026",
 	},
 	{
