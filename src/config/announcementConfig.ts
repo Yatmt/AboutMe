@@ -6,11 +6,11 @@ export const announcementConfig: AnnouncementConfig = withUserConfig(
 	{
 		title: "店内告示",
 		content:
-			"欢迎光临刘诗琪餐厅！这里存放着 Yatmt 的开发项目、维基折腾笔记与日常碎片，欢迎去项目墙和罗盘逛逛。",
+			"【紧急通告】本店后厨仅由一台冒烟的 WSL2 与三位不愿透露姓名的讲解员维持运转。入店请务必把每一口代码与每一帧动效吃干抹净——凡试图空腹逃单或对配菜提出异议者，将由大厅讲解员当场把你配了，且不予退还浏览器缓存。",
 		closable: true,
 		link: {
 			enable: true,
-			text: "去看看项目墙",
+			text: "立刻进后厨验菜",
 			url: "/projects/",
 			external: false,
 		},
