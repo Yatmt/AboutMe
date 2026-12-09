@@ -4,6 +4,16 @@ import ProgressIndicator from "@components/atoms/feedback/ProgressIndicator.svel
 import Tooltip from "@components/atoms/overlay/Tooltip.svelte";
 import Icon from "@iconify/svelte";
 import { collapse } from "@utils/motion";
+import {
+	COVER_THEME_STORAGE_KEY,
+	LYRICS_OPEN_STORAGE_KEY,
+	dispatchMusicReactive,
+	extractHueFromCover,
+	findActiveLyricIndex,
+	loadTrackLyrics,
+	type LyricLine,
+} from "@utils/music/music-extras";
+import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
 import { onMount } from "svelte";
 import type { ResolvedMusicOptions } from "@/config/musicConfig";
 import type {
@@ -60,8 +70,18 @@ let snapshot = $state<MusicSnapshot>({
 	error: hasInitialTracks || hasMeting ? null : "empty-playlist",
 });
 let playlistOpen = $state(false);
+let lyricsOpen = $state(true);
+let coverThemeEnabled = $state(true);
+let lyricsLines = $state<LyricLine[]>([]);
+let lyricsLoading = $state(false);
+let lyricsBoxEl = $state<HTMLDivElement | null>(null);
 let playerEl = $state<HTMLElement | null>(null);
+let savedBaseHue: number | null = null;
+let lastAppliedCoverKey = "";
+let lastLoadedLrcKey = "";
+let lastDispatchedTrackId: string | null = null;
 const playlistId = "sidebar-music-playlist";
+const lyricsId = "sidebar-music-lyrics";
 
 const modeLabels: Record<PlaybackMode, string> = {
 	sequence: labels.modeSequence,
@@ -120,6 +140,9 @@ const progressLabel = $derived(
 const volumeLabel = $derived(
 	labels.volume.replace("{volume}", String(Math.round(snapshot.volume * 100))),
 );
+const activeLyricIndex = $derived(
+	findActiveLyricIndex(lyricsLines, currentEffectiveTime),
+);
 const liveMessage = $derived.by(() => {
 	if (snapshot.error && snapshot.status === "error")
 		return labels.errors[snapshot.error];
@@ -130,7 +153,83 @@ const liveMessage = $derived.by(() => {
 	return "";
 });
 
+async function syncCoverTheme(track: MusicSnapshot["currentTrack"], force = false): Promise<void> {
+	if (!coverThemeEnabled || !track) return;
+	const key = `${track.id}:${track.cover ?? ""}`;
+	if (!force && key === lastAppliedCoverKey) return;
+	lastAppliedCoverKey = key;
+	if (savedBaseHue === null) {
+		savedBaseHue = getHue();
+	}
+	const hue = await extractHueFromCover(track.cover, `${track.title}-${track.artist ?? ""}`);
+	if (coverThemeEnabled) {
+		setHue(hue);
+	}
+}
+
+async function syncLyrics(track: MusicSnapshot["currentTrack"]): Promise<void> {
+	const lrc = track?.lrc?.trim() ?? "";
+	const key = `${track?.id ?? ""}:${lrc}`;
+	if (key === lastLoadedLrcKey) return;
+	lastLoadedLrcKey = key;
+	if (!lrc) {
+		lyricsLines = [];
+		lyricsLoading = false;
+		return;
+	}
+	lyricsLoading = true;
+	const parsed = await loadTrackLyrics(lrc);
+	if (lastLoadedLrcKey === key) {
+		lyricsLines = parsed;
+		lyricsLoading = false;
+	}
+}
+
+function toggleCoverTheme(): void {
+	coverThemeEnabled = !coverThemeEnabled;
+	try {
+		window.localStorage.setItem(COVER_THEME_STORAGE_KEY, coverThemeEnabled ? "1" : "0");
+	} catch {}
+	if (coverThemeEnabled) {
+		if (snapshot.currentTrack) {
+			void syncCoverTheme(snapshot.currentTrack, true);
+		}
+	} else {
+		lastAppliedCoverKey = "";
+		const restore = savedBaseHue ?? getDefaultHue();
+		savedBaseHue = null;
+		setHue(restore);
+	}
+}
+
+function toggleLyrics(): void {
+	lyricsOpen = !lyricsOpen;
+	try {
+		window.localStorage.setItem(LYRICS_OPEN_STORAGE_KEY, lyricsOpen ? "1" : "0");
+	} catch {}
+}
+
+$effect(() => {
+	const idx = activeLyricIndex;
+	if (!lyricsOpen || !lyricsBoxEl || idx < 0) return;
+	const activeEl = lyricsBoxEl.querySelector<HTMLElement>(`[data-lrc-index="${idx}"]`);
+	if (!activeEl) return;
+	const targetTop =
+		activeEl.offsetTop - lyricsBoxEl.clientHeight / 2 + activeEl.clientHeight / 2;
+	lyricsBoxEl.scrollTo({
+		top: Math.max(0, targetTop),
+		behavior: "smooth",
+	});
+});
+
 onMount(() => {
+	try {
+		const storedTheme = window.localStorage.getItem(COVER_THEME_STORAGE_KEY);
+		if (storedTheme !== null) coverThemeEnabled = storedTheme === "1";
+		const storedLyrics = window.localStorage.getItem(LYRICS_OPEN_STORAGE_KEY);
+		if (storedLyrics !== null) lyricsOpen = storedLyrics === "1";
+	} catch {}
+
 	let unsubscribe = () => {};
 	let active = true;
 	let viewportObserver: IntersectionObserver | null = null;
@@ -139,6 +238,24 @@ onMount(() => {
 		runtime = getMusicRuntime(options);
 		unsubscribe = runtime.subscribe((next) => {
 			snapshot = next;
+			const track = next.currentTrack;
+			const trackId = track?.id ?? null;
+			const trackChanged = trackId !== null && trackId !== lastDispatchedTrackId;
+			lastDispatchedTrackId = trackId;
+			dispatchMusicReactive({
+				playing: next.status === "playing",
+				trackId,
+				title: track?.title ?? "",
+				currentTime: next.currentTime,
+				duration: next.duration,
+				trackChanged,
+			});
+			if (track) {
+				void syncLyrics(track);
+				if (next.status === "playing" || next.status === "ready") {
+					void syncCoverTheme(track);
+				}
+			}
 		});
 		// preload: "metadata" —— 组件进入视口时预取歌单元数据（仅元信息，不预取音频）。
 		// 未配置/配置 "none" 时保持按需：等用户播放或展开播放列表才请求。
@@ -363,6 +480,58 @@ function setVolume(event: Event): void {
 			</Tooltip>
 		</div>
 
+		<div class="music-player__extras">
+			<button
+				type="button"
+				class={`music-player__extra-chip m3-state-layer${coverThemeEnabled ? " music-player__extra-chip--active" : ""}`}
+				aria-pressed={coverThemeEnabled}
+				onclick={toggleCoverTheme}
+				title="根据当前歌曲封面自动切换全站 M3E 主题色"
+			>
+				<Icon icon={coverThemeEnabled ? "material-symbols:palette-rounded" : "material-symbols:palette-outline-rounded"} aria-hidden="true" />
+				<span>听歌换肤</span>
+			</button>
+			<button
+				type="button"
+				class={`music-player__extra-chip m3-state-layer${lyricsOpen ? " music-player__extra-chip--active" : ""}`}
+				aria-expanded={lyricsOpen}
+				aria-controls={lyricsId}
+				onclick={toggleLyrics}
+				title="显示或隐藏实时滚动歌词"
+			>
+				<Icon icon={lyricsOpen ? "material-symbols:lyrics-rounded" : "material-symbols:lyrics-outline-rounded"} aria-hidden="true" />
+				<span>歌词</span>
+			</button>
+		</div>
+
+		<div
+			id={lyricsId}
+			class="music-player__lyrics-wrap"
+			inert={!lyricsOpen}
+			aria-hidden={!lyricsOpen}
+			use:collapse={{ open: lyricsOpen && (lyricsLoading || lyricsLines.length > 0) }}
+		>
+			<div class="music-player__lyrics-box" bind:this={lyricsBoxEl}>
+				{#if lyricsLoading}
+					<p class="music-player__lyrics-empty">正在加载歌词…</p>
+				{:else if lyricsLines.length > 0}
+					{#each lyricsLines as line, idx (idx)}
+						<button
+							type="button"
+							data-lrc-index={idx}
+							class={`music-player__lyric-line${idx === activeLyricIndex ? " music-player__lyric-line--active" : ""}`}
+							onclick={() => runtime?.seek(line.time)}
+						>
+							<span>{line.text}</span>
+							{#if line.translation}
+								<small>{line.translation}</small>
+							{/if}
+						</button>
+					{/each}
+				{/if}
+			</div>
+		</div>
+
 		<div
 			id={playlistId}
 			class="music-player__playlist-panel"
@@ -408,3 +577,114 @@ function setVolume(event: Event): void {
 	{/if}
 	<p class="sr-only" aria-live="polite" aria-atomic="true">{liveMessage}</p>
 </div>
+
+<style>
+	.music-player__extras {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+		margin-top: 0.125rem;
+	}
+
+	.music-player__extra-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0.1875rem 0.5625rem;
+		border-radius: var(--shape-corner-full, 9999px);
+		border: 1px solid var(--outline-variant);
+		background: var(--surface-container-low);
+		color: var(--on-surface-variant);
+		font: var(--m3e-type-label-small);
+		font-weight: 600;
+		cursor: pointer;
+		transition:
+			background-color var(--m3e-duration-short, 150ms) var(--m3e-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+			color var(--m3e-duration-short, 150ms) var(--m3e-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
+			border-color var(--m3e-duration-short, 150ms) var(--m3e-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+	}
+
+	.music-player__extra-chip :global(svg) {
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+
+	.music-player__extra-chip--active {
+		background: color-mix(in oklab, var(--primary) 14%, transparent);
+		border-color: color-mix(in oklab, var(--primary) 32%, transparent);
+		color: var(--primary);
+	}
+
+	.music-player__lyrics-wrap {
+		margin-top: 0.25rem;
+	}
+
+	.music-player__lyrics-box {
+		position: relative;
+		max-height: 7.5rem;
+		overflow-y: auto;
+		scrollbar-width: none;
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding: 0.5rem 0.625rem;
+		border-radius: var(--shape-corner-m, 0.75rem);
+		background: color-mix(in oklab, var(--surface-container-high) 72%, transparent);
+		border: 1px solid color-mix(in oklab, var(--outline-variant) 65%, transparent);
+		mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+		-webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+	}
+
+	.music-player__lyrics-box::-webkit-scrollbar {
+		display: none;
+	}
+
+	.music-player__lyric-line {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.0625rem;
+		width: 100%;
+		padding: 0.1875rem 0.25rem;
+		border: 0;
+		border-radius: var(--shape-corner-s, 0.5rem);
+		background: transparent;
+		color: var(--on-surface-variant);
+		font: var(--m3e-type-body-small);
+		line-height: 1.35;
+		text-align: center;
+		opacity: 0.62;
+		cursor: pointer;
+		transform: scale(0.96);
+		transition:
+			color var(--m3e-duration-medium, 250ms) var(--m3e-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
+			opacity var(--m3e-duration-medium, 250ms) var(--m3e-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
+			transform var(--m3e-duration-medium, 250ms) var(--m3e-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+	}
+
+	.music-player__lyric-line:hover {
+		opacity: 0.92;
+		color: var(--on-surface);
+	}
+
+	.music-player__lyric-line small {
+		font-size: 0.7rem;
+		opacity: 0.85;
+	}
+
+	.music-player__lyric-line--active {
+		color: var(--primary);
+		font-weight: 700;
+		opacity: 1;
+		transform: scale(1);
+	}
+
+	.music-player__lyrics-empty {
+		margin: 0;
+		padding: 0.75rem 0;
+		text-align: center;
+		color: var(--on-surface-variant);
+		font: var(--m3e-type-label-small);
+	}
+</style>
