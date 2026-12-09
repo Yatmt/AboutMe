@@ -889,7 +889,7 @@ const initialMobileBanner = page === "home";
 			mode: getStoredWallpaperMode(),
 			page,
 			viewport,
-			imageCount: images.length,
+			imageCount: Math.max(1, images.length),
 			carouselEnabled: stage.dataset.carouselEnabled === "true",
 			reducedMotion: prefersReducedMotion(),
 		});
@@ -913,6 +913,12 @@ const initialMobileBanner = page === "home";
 		else stopSubtitleTyping();
 
 		if (!state.visible || !state.assetGroup) {
+			stopRotation();
+			stopLayerMotions();
+			return;
+		}
+
+		if (images.length === 0) {
 			stopRotation();
 			stopLayerMotions();
 			return;

@@ -304,6 +304,7 @@
 			canvas!.style.height = `${height}px`;
 			ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
 			renderFrame(elapsed);
+			syncLoop();
 		}
 
 		function renderFrame(t: number) {
