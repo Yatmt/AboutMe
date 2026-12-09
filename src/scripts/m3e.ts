@@ -1,5 +1,4 @@
 import '@m3e/web/theme'
-import '@m3e/web/app-bar'
 import '@m3e/web/avatar'
 import '@m3e/web/breadcrumb'
 import '@m3e/web/button'
@@ -13,7 +12,6 @@ import '@m3e/web/icon-button'
 import '@m3e/web/list'
 import '@m3e/web/menu'
 import '@m3e/web/nav-bar'
-import '@m3e/web/nav-rail'
 import '@m3e/web/search'
 import '@m3e/web/toc'
 import '@m3e/web/tooltip'
@@ -98,7 +96,6 @@ export function initThemeControls() {
   })
 }
 
-// Listen to OS color-scheme changes when in "auto" mode
 if (typeof window !== 'undefined') {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (getSavedScheme() === 'auto') {

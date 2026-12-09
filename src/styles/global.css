@@ -6,7 +6,6 @@
   --font-display: 'MiSans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --rail-width: 88px;
   --content-max: 960px;
   --prose-max: 72ch;
 
@@ -71,61 +70,17 @@ body {
   color: var(--md-sys-color-on-surface);
 }
 
-/* App Shell */
+/* Single-column App Shell */
 .app-shell {
-  display: grid;
-  grid-template-columns: var(--rail-width) minmax(0, 1fr);
-  min-height: 100dvh;
-}
-
-.desktop-rail {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  z-index: 20;
-  background-color: var(--md-sys-color-surface-container-low);
-  border-right: 1px solid var(--md-sys-color-outline-variant);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 16px 0 20px;
-}
-
-.rail-brand {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  margin-bottom: 12px;
-  text-decoration: none;
-  overflow: hidden;
-}
-
-.rail-brand img {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: block;
-}
-
-.desktop-rail m3e-nav-rail {
-  flex: 1;
-  background: transparent;
-}
-
-.app-main-wrap {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
   min-height: 100dvh;
 }
 
 .top-bar {
   position: sticky;
   top: 0;
-  z-index: 15;
+  z-index: 20;
   background-color: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
@@ -135,18 +90,43 @@ body {
   max-width: var(--content-max);
   margin: 0 auto;
   width: 100%;
-}
-
-.top-bar m3e-app-bar {
-  --m3e-app-bar-container-color: transparent;
+  height: 64px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .brand-link {
-  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--md-sys-color-on-surface);
   text-decoration: none;
   font-family: var(--font-display);
+  font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+  flex-shrink: 0;
+}
+
+.brand-link img {
+  display: block;
+  border-radius: 8px;
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
 .app-content {
@@ -154,7 +134,7 @@ body {
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 32px 28px 64px;
+  padding: 36px 28px 64px;
 }
 
 .app-footer {
@@ -550,17 +530,17 @@ body {
   }
 }
 
-@media (max-width: 839px) {
-  .app-shell {
-    grid-template-columns: 1fr;
+@media (max-width: 719px) {
+  .top-bar-inner {
+    padding: 0 16px;
   }
 
-  .desktop-rail {
+  .top-nav {
     display: none;
   }
 
   .app-content {
-    padding: 20px 16px 32px;
+    padding: 24px 16px 32px;
   }
 
   .app-footer {
