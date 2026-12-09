@@ -54,7 +54,7 @@ export const musicConfig = withUserConfig("music", {
   meting: {
     server: "netease", // 音乐平台
     type: "playlist",  // 资源类型
-    id: "14164869977", // 资源 ID
+    id: "18708221277", // 资源 ID
     api: "https://api.injahow.cn/meting/?server=:server&type=:type&id=:id&r=:r", // 可选自定义 API
   },
   defaultVolume: 0.7,
