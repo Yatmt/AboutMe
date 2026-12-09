@@ -12,8 +12,8 @@ import { withUserConfig } from "../utils/config-overlay.ts";
 export const siteConfig: SiteConfig = withUserConfig("site", {
 	site: "https://about.yatmt.site/",
 	base: "/",
-	title: "Yatmt",
-	subtitle: "记录开发、折腾与日常想法",
+	title: "刘诗琪餐厅",
+	subtitle: "不吃完刘诗琪餐厅里的所有食物，会有讲解时把你配了",
 	// 电脑端顶栏标题与导航内容区域："left" 左对齐，"center" 居中。
 	topAppBar: {
 		contentAlign: "center",
@@ -70,9 +70,9 @@ export const siteConfig: SiteConfig = withUserConfig("site", {
 		homeText: {
 			// 仅在首页 Banner 中显示，标题与副标题会上下居中排列。
 			enable: true,
-			title: "Yatmt",
+			title: "Ciallo～(∠・ω< )⌒☆",
 			subtitle: [
-				"记录开发、折腾与日常想法",
+				"不吃完刘诗琪餐厅里的所有食物，会有讲解时把你配了",
 			],
 			typewriter: {
 				// 副标题逐字显示；关闭后直接显示完整副标题。
