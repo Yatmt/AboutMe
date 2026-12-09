@@ -1,36 +1,38 @@
 ---
-import BaseLayout from '@/layouts/BaseLayout.astro'
-import { site } from '@/data/site'
+import { getEntry, render } from "astro:content";
+import Card from "@components/atoms/display/Card.svelte";
+import Markdown from "@components/content/Markdown.astro";
+import I18nKey from "@i18n/i18nKey";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { resolveI18nText } from "@utils/i18n-utils";
+import { getMarkdownStylesheetAssets } from "@utils/markdown-assets";
+import { aboutConfig } from "@/config/aboutConfig";
+
+if (!aboutConfig.enable) {
+	return Astro.redirect("/404/");
+}
+
+const pageTitle = resolveI18nText(aboutConfig.title, I18nKey.about);
+const pageDescription = resolveI18nText(aboutConfig.description, I18nKey.about);
+
+const aboutPost = await getEntry("spec", "about");
+
+if (!aboutPost) {
+	throw new Error("About page content not found");
+}
+
+const { Content, remarkPluginFrontmatter } = await render(aboutPost);
+const markdownStylesheetAssets = await getMarkdownStylesheetAssets(
+	remarkPluginFrontmatter.markdownSyntaxes,
+);
 ---
-
-<BaseLayout title="关于" description={`关于 ${site.name}。`}>
-  <m3e-card class="surface-card" variant="filled">
-    <div slot="content" style="padding:8px 6px;">
-      <h1 class="accent-heading" style="font-size:1.5rem;margin-bottom:20px;">关于 {site.name}</h1>
-
-      <div class="prose" style="margin-bottom:24px;">
-        <p>{site.bio}</p>
-        <p>
-          你可以编辑 <code>src/pages/about.astro</code> 和 <code>src/data/site.ts</code>，替换为你的详细介绍、项目清单或自定义顶部横幅图（<code>bannerImage</code>）。
-        </p>
-      </div>
-
-      <h2 class="accent-heading">找到我</h2>
-
-      <m3e-chip-set>
-        {
-          site.social.map((link) => (
-            <m3e-assist-chip
-              href={link.href}
-              target={link.href.startsWith('http') ? '_blank' : undefined}
-              rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-            >
-              <m3e-icon slot="icon" name={link.icon} />
-              {link.label}
-            </m3e-assist-chip>
-          ))
-        }
-      </m3e-chip-set>
+<MainGridLayout title={pageTitle} description={pageDescription} page="about">
+    {markdownStylesheetAssets.map(({ pack, css }) => <style is:inline slot="head" data-swup-optional={pack} set:html={css}></style>)}
+    <div class="flex w-full rounded-[var(--shape-corner-l)] overflow-hidden relative min-h-32">
+        <Card color="var(--card-bg)" radius="l" class="z-10 p-6 lg:p-8 relative w-full">
+            <Markdown class="mt-2">
+                <Content />
+            </Markdown>
+        </Card>
     </div>
-  </m3e-card>
-</BaseLayout>
+</MainGridLayout>

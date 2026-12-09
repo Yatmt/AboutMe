@@ -1,20 +1,23 @@
-import rss from '@astrojs/rss'
-import type { APIContext } from 'astro'
-import { site } from '@/data/site'
-import { getPublishedPosts } from '@/lib/posts'
+import rss from "@astrojs/rss";
+import { escapeXml, getFeedPosts } from "@utils/feed";
+import type { APIContext } from "astro";
+import { siteConfig } from "@/config";
 
-export async function GET(context: APIContext) {
-  const posts = await getPublishedPosts()
+export async function GET(context: APIContext): Promise<Response> {
+	const site = context.site ?? new URL(siteConfig.site);
+	const posts = await getFeedPosts(site);
 
-  return rss({
-    title: site.title,
-    description: site.description,
-    site: context.site ?? site.url,
-    items: posts.map((post) => ({
-      title: post.data.title,
-      description: post.data.description,
-      pubDate: post.data.pubDate,
-      link: `/blog/${post.id}/`,
-    })),
-  })
+	return rss({
+		title: siteConfig.title,
+		description: siteConfig.subtitle || "No description",
+		site: site.href,
+		items: posts.map((post) => ({
+			title: post.title,
+			pubDate: post.pubDate,
+			description: post.description,
+			link: post.link,
+			content: post.contentHtml,
+		})),
+		customData: `<language>${escapeXml(siteConfig.lang)}</language>`,
+	});
 }
