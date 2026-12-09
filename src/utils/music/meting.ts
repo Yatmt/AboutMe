@@ -4,7 +4,11 @@ import type {
 } from "../../types/musicConfig.ts";
 
 export const DEFAULT_METING_API =
-	"https://api.injahow.cn/meting/?server=:server&type=:type&id=:id&r=:r";
+	"https://api.qijieya.cn/meting/?server=:server&type=:type&id=:id&r=:r";
+export const FALLBACK_METING_APIS: readonly string[] = [
+	"https://api.qijieya.cn/meting/?server=:server&type=:type&id=:id&r=:r",
+	"https://api.injahow.cn/meting/?server=:server&type=:type&id=:id&r=:r",
+];
 export const DEFAULT_METING_SERVER = "netease";
 export const DEFAULT_METING_TYPE = "playlist";
 
@@ -90,12 +94,9 @@ export function parseMetingSong(
 	});
 }
 
-/**
- * 从 Meting API 异步获取并解析曲目列表。
- */
-export async function fetchMetingTracks(
+async function fetchFromSingleApi(
 	config: MetingMusicConfig,
-	customFetch: typeof fetch = fetch,
+	customFetch: typeof fetch,
 ): Promise<readonly TrackDescriptor[]> {
 	const url = buildMetingUrl(config);
 	if (!url) return [];
@@ -121,4 +122,31 @@ export async function fetchMetingTracks(
 	}
 
 	return Object.freeze(tracks);
+}
+
+/**
+ * 从 Meting API 异步获取并解析曲目列表，主节点异常或返回空列表时自动回退备用节点。
+ */
+export async function fetchMetingTracks(
+	config: MetingMusicConfig,
+	customFetch: typeof fetch = fetch,
+): Promise<readonly TrackDescriptor[]> {
+	const primaryApi = config.api?.trim() || DEFAULT_METING_API;
+	const candidates = [
+		primaryApi,
+		...FALLBACK_METING_APIS.filter((api) => api !== primaryApi),
+	];
+
+	let lastError: unknown = null;
+	for (const api of candidates) {
+		try {
+			const tracks = await fetchFromSingleApi({ ...config, api }, customFetch);
+			if (tracks.length > 0) return tracks;
+		} catch (err) {
+			lastError = err;
+		}
+	}
+
+	if (lastError) throw lastError;
+	return [];
 }

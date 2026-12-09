@@ -49,17 +49,17 @@ import { withUserConfig } from "../utils/config-overlay.ts";
  * ─────────────────────────────────────────────────────────────────────────────
  */
 export const musicConfig = withUserConfig("music", {
-  enable: true,
-  provider: "mixed", // "local" | "meting" | "custom" | "mixed"
-  meting: {
-    server: "netease", // 音乐平台
-    type: "playlist",  // 资源类型
-    id: "18708221277", // 资源 ID
-    api: "https://api.injahow.cn/meting/?server=:server&type=:type&id=:id&r=:r", // 可选自定义 API
-  },
-  defaultVolume: 0.7,
-  defaultMode: "sequence",
-})
+	enable: true,
+	provider: "mixed", // "local" | "meting" | "custom" | "mixed"
+	meting: {
+		server: "netease", // 音乐平台
+		type: "playlist", // 资源类型
+		id: "18708221277", // 资源 ID
+		api: "https://api.qijieya.cn/meting/?server=:server&type=:type&id=:id&r=:r", // 可选自定义 API
+	},
+	defaultVolume: 0.7,
+	defaultMode: "sequence",
+});
 
 export interface ResolvedMusicOptions {
 	readonly provider: MusicProvider;
