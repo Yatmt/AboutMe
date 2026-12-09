@@ -2,14 +2,15 @@
 /**
  * Full-bleed Material 3 Expressive (MD3E) Shape Collage Banner MG.
  *
- * Authentic MD3E visual language:
+ * Authentic MD3E visual & motion language:
  * - Rich, tightly-composed, full-bleed collage of official M3E Expressive morphing shapes
  *   (`loadingShapes` scalloped cookies, clovers, flowers, puffy polygons), corner-morphing
- *   squircles/pills, and M3E wavy tracks — eliminating empty voids while keeping a deep tonal
- *   center pillow behind `Yatmt` for crisp readability.
+ *   squircles/pills, and M3E wavy tracks.
  * - Multi-step HCT tonal hierarchy read live from Shirone's `--mc-*` CSS custom properties
  *   (pure blue default `hue: 245`, syncing automatically with light/dark mode & palette changes).
- * - Staggered M3E spatial-spring wave choreography (snappy elastic morph + squash-and-stretch).
+ * - True closed-form M3E Expressive Spatial Springs (`stiffness` + `dampingRatio`, zero initial
+ *   velocity, authentic elastic overshoot & damped settle) across Fast / Default / Slow tokens,
+ *   plus 2D spring-integrated pointer parallax.
  */
 ---
 
@@ -41,15 +42,86 @@
 		strokeCrisp: string;
 	}
 
+	interface SpringSpec {
+		stiffness: number;
+		dampingRatio: number;
+	}
+
+	// Official Material 3 Expressive Spatial Spring tokens (fast / default / slow)
+	const M3E_SPRING_FAST: SpringSpec = { stiffness: 620, dampingRatio: 0.56 };
+	const M3E_SPRING_DEFAULT: SpringSpec = { stiffness: 380, dampingRatio: 0.58 };
+	const M3E_SPRING_SLOW: SpringSpec = { stiffness: 220, dampingRatio: 0.62 };
+
 	const M3E_MORPHS: readonly MorphData[] = loadingShapes.indeterminate.morphs;
 	const M3E_SCALE = loadingShapes.indeterminate.scale;
 	const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-	// M3E Expressive Spatial Spring (tactile elastic overshoot)
-	function m3eSpring(t: number): number {
-		const x = clamp01(t);
-		if (x === 0 || x === 1) return x;
-		return 1 - Math.exp(-6.2 * x) * Math.cos(9.2 * x);
+	/**
+	 * Closed-form underdamped spring response for unit step (m = 1, x(0) = 0, v(0) = 0).
+	 * Preserves genuine M3E elastic overshoot (> 1.0) and smooth zero-velocity takeoff.
+	 */
+	function evalM3eSpring(tSec: number, spec: SpringSpec): number {
+		if (tSec <= 0) return 0;
+		const w0 = Math.sqrt(spec.stiffness);
+		const zeta = spec.dampingRatio;
+		const decay = Math.exp(-zeta * w0 * tSec);
+		if (decay < 0.0005) return 1;
+		const wd = w0 * Math.sqrt(1 - zeta * zeta);
+		return (
+			1 -
+			decay * (Math.cos(wd * tSec) + ((zeta * w0) / wd) * Math.sin(wd * tSec))
+		);
+	}
+
+	/** Velocity impulse of the same spring (peaks quickly then damps to 0) for squash & stretch. */
+	function evalM3eSpringVelocity(tSec: number, spec: SpringSpec): number {
+		if (tSec <= 0) return 0;
+		const w0 = Math.sqrt(spec.stiffness);
+		const zeta = spec.dampingRatio;
+		const decay = Math.exp(-zeta * w0 * tSec);
+		if (decay < 0.0005) return 0;
+		const wd = w0 * Math.sqrt(1 - zeta * zeta);
+		return ((w0 * w0) / wd) * decay * Math.sin(wd * tSec);
+	}
+
+	/** Ping-pong toggle driven by real M3E spring physics on each half-cycle. */
+	function sampleSpringToggle(
+		time: number,
+		halfCycleDur: number,
+		offset: number,
+		spec: SpringSpec,
+	) {
+		const shifted = time + offset * halfCycleDur;
+		const step = Math.floor(shifted / halfCycleDur);
+		const localT = shifted - step * halfCycleDur;
+		const goingForward = (step & 1) === 0;
+		const raw = evalM3eSpring(localT, spec);
+		const vel = evalM3eSpringVelocity(localT, spec) / Math.sqrt(spec.stiffness);
+		return {
+			value: goingForward ? raw : 1 - raw,
+			velocity: goingForward ? vel : -vel,
+		};
+	}
+
+	function sampleMorphStep(
+		time: number,
+		stepDur: number,
+		offset: number,
+		spec: SpringSpec = M3E_SPRING_DEFAULT,
+	) {
+		const shifted = time + offset * stepDur;
+		const idx = Math.floor(shifted / stepDur);
+		const localT = shifted - idx * stepDur;
+		// Immediate snappy M3E spring attack from start of beat, followed by brief crisp hold
+		const eased = evalM3eSpring(localT, spec);
+		const vel = evalM3eSpringVelocity(localT, spec) / Math.sqrt(spec.stiffness);
+		return {
+			morphIdx: ((idx % M3E_MORPHS.length) + M3E_MORPHS.length) % M3E_MORPHS.length,
+			// Allow subtle overshoot on Bézier morph so shapes visibly pop & bounce back
+			morphProgress: eased,
+			stepAngle: (idx + eased) * (Math.PI / 4),
+			squash: 1 + vel * 0.14,
+		};
 	}
 
 	function parseRgb(color: string, fb: [number, number, number]): [number, number, number] {
@@ -134,7 +206,8 @@
 	) {
 		const morph =
 			M3E_MORPHS[((morphIndex % M3E_MORPHS.length) + M3E_MORPHS.length) % M3E_MORPHS.length];
-		const t = clamp01(progress);
+		// Preserve slight elastic overshoot (-0.08..1.14) for genuine M3E tactile bounce
+		const t = Math.max(-0.08, Math.min(1.14, progress));
 		const s = size * M3E_SCALE;
 		const half = s * 0.5;
 
@@ -155,7 +228,7 @@
 		c.closePath();
 	}
 
-	// Draw an M3E scalloped cookie / starburst rosette (authentic M3E Expressive shape token)
+	// Draw an M3E scalloped cookie / starburst rosette
 	function pathScallopedCookie(
 		c: CanvasRenderingContext2D,
 		petals: number,
@@ -173,21 +246,6 @@
 			else c.lineTo(x, y);
 		}
 		c.closePath();
-	}
-
-	function sampleMorphStep(time: number, stepDur: number, offset: number) {
-		const shifted = time / stepDur + offset;
-		const idx = Math.floor(shifted);
-		const frac = shifted - idx;
-		// 48% hold, 52% playful M3E spatial spring morph
-		const moveFrac = clamp01((frac - 0.48) / 0.52);
-		const eased = m3eSpring(moveFrac);
-		return {
-			morphIdx: idx % M3E_MORPHS.length,
-			morphProgress: clamp01(eased),
-			stepAngle: (idx + eased) * (Math.PI / 4),
-			squash: 1 + Math.sin(moveFrac * Math.PI) * 0.075,
-		};
 	}
 
 	declare global {
@@ -211,12 +269,14 @@
 		let dpr = 1;
 		let rafId: number | null = null;
 		let lastTime = performance.now();
-		let elapsed = 0.6;
+		let elapsed = 0.25;
 		let inViewport = true;
 		let pointerTargetX = 0;
 		let pointerTargetY = 0;
 		let pointerX = 0;
 		let pointerY = 0;
+		let pointerVx = 0;
+		let pointerVy = 0;
 		let palette = readPalette();
 
 		function refreshPalette() {
@@ -241,8 +301,8 @@
 			const p = palette;
 			const unit = Math.min(width, height);
 			const isCompact = width < 768;
-			const px = pointerX * 15;
-			const py = pointerY * 9;
+			const px = pointerX * 16;
+			const py = pointerY * 10;
 
 			// 1. Matte pure-blue base surface
 			const bg = ctx.createLinearGradient(0, 0, width * 0.35, height);
@@ -251,62 +311,63 @@
 			ctx.fillStyle = bg;
 			ctx.fillRect(0, 0, width, height);
 
-			// 2. Back-plane full-bleed M3E tonal tiles (eliminates empty voids across the entire width!)
-			//    2a. Center calm deep-tonal scalloped pillow behind `Yatmt` (high contrast + fills center!)
-			const centerStep = sampleMorphStep(t, 4.6, 0.35);
+			// 2. Back-plane full-bleed M3E tonal tiles
+			//    2a. Center calm deep-tonal scalloped pillow behind title
+			const centerStep = sampleMorphStep(t, 2.2, 0.35, M3E_SPRING_SLOW);
 			ctx.save();
 			ctx.translate(width * 0.5 + px * 0.25, height * 0.49 + py * 0.25);
-			ctx.rotate(t * 0.08 + centerStep.stepAngle * 0.25);
+			ctx.rotate(t * 0.14 + centerStep.stepAngle * 0.32);
+			ctx.scale(centerStep.squash, 2 - centerStep.squash);
 			pathScallopedCookie(ctx, 12, unit * (isCompact ? 0.54 : 0.64), 0.09);
 			ctx.fillStyle = withAlpha(p.tonalDeep, 0.72);
 			ctx.fill();
 			ctx.restore();
 
-			//    2b. Upper-left-center tilted stadium pill bridging left & center
-			const topLeftBreath = Math.sin(t * 0.85) * 0.04;
+			//    2b. Upper-left-center tilted stadium pill with snappy M3E spring rock
+			const topLeftRock = sampleSpringToggle(t, 1.9, 0.15, M3E_SPRING_DEFAULT);
 			ctx.save();
 			ctx.translate(width * 0.33 + px * 0.4, height * 0.14 + py * 0.4);
-			ctx.rotate(-0.34 + topLeftBreath);
-			const pillW = unit * (isCompact ? 0.52 : 0.64);
-			const pillH = unit * 0.24;
+			ctx.rotate(-0.40 + topLeftRock.value * 0.14);
+			const pillW = unit * (isCompact ? 0.52 : 0.64) * (1 + topLeftRock.velocity * 0.06);
+			const pillH = unit * 0.24 / (1 + topLeftRock.velocity * 0.04);
 			ctx.fillStyle = p.tonalRich;
 			ctx.beginPath();
 			ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, pillH / 2);
 			ctx.fill();
 			ctx.restore();
 
-			//    2c. Upper-right-center scalloped 8-petal M3E cookie bridging center & right
-			const topRightStep = sampleMorphStep(t, 3.8, 0.15);
+			//    2c. Upper-right-center scalloped 8-petal M3E cookie
+			const topRightStep = sampleMorphStep(t, 1.75, 0.2, M3E_SPRING_DEFAULT);
 			ctx.save();
 			ctx.translate(width * 0.68 + px * 0.45, height * 0.16 + py * 0.45);
-			ctx.rotate(topRightStep.stepAngle * 0.55);
+			ctx.rotate(topRightStep.stepAngle * 0.65);
+			ctx.scale(topRightStep.squash, 2 - topRightStep.squash);
 			pathScallopedCookie(ctx, 8, unit * (isCompact ? 0.26 : 0.31), 0.16);
 			ctx.fillStyle = p.tonalMid;
 			ctx.fill();
 			ctx.restore();
 
-			//    2d. Lower-left-center puffy M3E squircle peeking above bottom waves
-			const botLeftCycle = (t / 3.8 + 0.4) % 2;
-			const botLeftMorph =
-				botLeftCycle < 1
-					? m3eSpring(clamp01(botLeftCycle / 0.55))
-					: 1 - m3eSpring(clamp01((botLeftCycle - 1) / 0.55));
+			//    2d. Lower-left-center puffy M3E squircle <-> circle morph
+			const botLeftToggle = sampleSpringToggle(t, 1.75, 0.45, M3E_SPRING_DEFAULT);
+			const botLeftMorph = botLeftToggle.value;
 			ctx.save();
 			ctx.translate(width * 0.36 + px * 0.5, height * 0.86 + py * 0.5);
-			ctx.rotate(0.18 + botLeftMorph * 0.35);
+			ctx.rotate(0.14 + botLeftMorph * 0.42);
 			const blSz = unit * (isCompact ? 0.36 : 0.42);
-			// M3E corner-radius morphing between squircle and full circle!
-			const blRadius = blSz * (0.24 + botLeftMorph * 0.26);
+			const blScale = 1 + Math.abs(botLeftToggle.velocity) * 0.08;
+			ctx.scale(blScale, 2 - blScale);
+			const blRadius = Math.max(0, Math.min(blSz * 0.5, blSz * (0.22 + botLeftMorph * 0.28)));
 			ctx.fillStyle = p.tonalMid;
 			ctx.beginPath();
 			ctx.roundRect(-blSz / 2, -blSz / 2, blSz, blSz, blRadius);
 			ctx.fill();
 			ctx.restore();
 
-			//    2e. Lower-right-center tilted capsule + circle tandem
+			//    2e. Lower-right-center tilted capsule with expressive spring tilt
+			const botRightRock = sampleSpringToggle(t, 1.9, 0.75, M3E_SPRING_DEFAULT);
 			ctx.save();
 			ctx.translate(width * 0.65 + px * 0.5, height * 0.86 + py * 0.5);
-			ctx.rotate(-0.24 - Math.sin(t * 0.9) * 0.05);
+			ctx.rotate(-0.30 + botRightRock.value * 0.14);
 			const brW = unit * 0.54;
 			const brH = unit * 0.22;
 			ctx.fillStyle = p.tonalRich;
@@ -315,80 +376,75 @@
 			ctx.fill();
 			ctx.restore();
 
-			// 3. Left Hero M3E Sculptural Cluster (full-bleed interlocking shapes)
-			const leftHero = sampleMorphStep(t, 3.8, 0.0);
+			// 3. Left Hero M3E Sculptural Cluster (Slow spatial spring for weighty bounce)
+			const leftHero = sampleMorphStep(t, 1.75, 0.0, M3E_SPRING_SLOW);
 			const lx = (isCompact ? 0.04 : 0.08) * width + px * 0.55;
-			const ly = 0.50 * height + Math.sin(t * 0.75) * unit * 0.02 + py * 0.55;
+			const ly = 0.50 * height + (leftHero.squash - 1) * unit * 0.14 + py * 0.55;
 			const lSize = unit * (isCompact ? 0.86 : 1.06);
 
 			ctx.save();
 			ctx.translate(lx, ly);
-			ctx.rotate(leftHero.stepAngle);
+			ctx.rotate(t * 0.22 + leftHero.stepAngle);
 			ctx.scale(leftHero.squash, 2 - leftHero.squash);
 			pathM3eMorph(ctx, leftHero.morphIdx, leftHero.morphProgress, lSize);
 			ctx.fillStyle = p.tonalRich;
 			ctx.fill();
 			ctx.restore();
 
-			// Overlapping bright M3E 4-leaf clover (iconic M3E shape!) on left flank
-			const leftClover = sampleMorphStep(t, 3.8, 0.22);
+			// Overlapping bright M3E 4-leaf clover (Fast expressive spatial spring!)
+			const leftClover = sampleMorphStep(t, 1.55, 0.28, M3E_SPRING_FAST);
 			ctx.save();
 			ctx.translate((isCompact ? 0.17 : 0.21) * width + px * 0.85, 0.36 * height + py * 0.85);
-			ctx.rotate(-leftClover.stepAngle * 0.85);
+			ctx.rotate(-leftClover.stepAngle * 0.95);
 			ctx.scale(leftClover.squash, 2 - leftClover.squash);
 			pathScallopedCookie(ctx, 4, unit * (isCompact ? 0.18 : 0.22), 0.24);
 			ctx.fillStyle = p.tonalSoft;
 			ctx.fill();
-			// Crisp inner dot cutout
 			ctx.fillStyle = p.accentIce;
 			ctx.beginPath();
 			ctx.arc(0, 0, unit * 0.048, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.restore();
 
-			// Corner-morphing M3E Expressive Tile (squircle <-> pill) at lower-left
-			const tileCycle = (t / 3.4) % 2;
-			const tileM =
-				tileCycle < 1
-					? m3eSpring(clamp01(tileCycle / 0.52))
-					: 1 - m3eSpring(clamp01((tileCycle - 1) / 0.52));
+			// Corner-morphing M3E Expressive Tile (squircle <-> pill, Fast spatial spring!)
+			const tileToggle = sampleSpringToggle(t, 1.55, 0.1, M3E_SPRING_FAST);
+			const tileM = tileToggle.value;
 			ctx.save();
 			ctx.translate((isCompact ? 0.18 : 0.23) * width + px * 0.95, 0.70 * height + py * 0.95);
 			ctx.rotate(-0.2 + tileM * (Math.PI / 4));
-			const tw = unit * (0.20 + tileM * 0.10);
-			const th = unit * (0.20 - tileM * 0.04);
-			const tr = Math.min(tw, th) * (0.26 + tileM * 0.24);
+			const tw = Math.max(8, unit * (0.20 + tileM * 0.11));
+			const th = Math.max(8, unit * (0.20 - tileM * 0.045));
+			const tr = Math.max(2, Math.min(Math.min(tw, th) * 0.5, Math.min(tw, th) * (0.24 + tileM * 0.26)));
 			ctx.fillStyle = p.tonalBright;
 			ctx.beginPath();
 			ctx.roundRect(-tw / 2, -th / 2, tw, th, tr);
 			ctx.fill();
 			ctx.restore();
 
-			// 4. Right Hero M3E Sculptural Cluster (full-bleed interlocking shapes)
-			const rightHero = sampleMorphStep(t, 3.8, 0.5);
+			// 4. Right Hero M3E Sculptural Cluster
+			const rightHero = sampleMorphStep(t, 1.75, 0.5, M3E_SPRING_SLOW);
 			const rx = (isCompact ? 0.96 : 0.92) * width + px * 0.55;
-			const ry = 0.44 * height + Math.cos(t * 0.72) * unit * 0.02 + py * 0.55;
+			const ry = 0.44 * height - (rightHero.squash - 1) * unit * 0.14 + py * 0.55;
 			const rSize = unit * (isCompact ? 0.84 : 1.04);
 
 			ctx.save();
 			ctx.translate(rx, ry);
-			ctx.rotate(-rightHero.stepAngle);
+			ctx.rotate(-t * 0.22 - rightHero.stepAngle);
 			ctx.scale(rightHero.squash, 2 - rightHero.squash);
 			pathM3eMorph(ctx, rightHero.morphIdx + 2, rightHero.morphProgress, rSize);
 			ctx.fillStyle = p.tonalSoft;
 			ctx.fill();
 			ctx.restore();
 
-			// Overlapping bright M3E morphing flower at lower-right
-			const rightFlower = sampleMorphStep(t, 3.8, 0.72);
+			// Overlapping bright M3E morphing flower at lower-right (Default expressive spring!)
+			const rightFlower = sampleMorphStep(t, 1.55, 0.72, M3E_SPRING_DEFAULT);
 			ctx.save();
 			ctx.translate((isCompact ? 0.83 : 0.79) * width + px * 0.9, 0.66 * height + py * 0.9);
-			ctx.rotate(rightFlower.stepAngle * 0.9);
+			ctx.rotate(rightFlower.stepAngle);
 			ctx.scale(rightFlower.squash, 2 - rightFlower.squash);
 			pathM3eMorph(ctx, rightFlower.morphIdx + 1, rightFlower.morphProgress, unit * (isCompact ? 0.34 : 0.42));
 			ctx.fillStyle = p.tonalBright;
 			ctx.fill();
-			// Inner deep tonal hole for crisp M3E badge look
 			ctx.fillStyle = p.tonalDeep;
 			ctx.beginPath();
 			ctx.arc(0, 0, unit * 0.055, 0, Math.PI * 2);
@@ -396,13 +452,10 @@
 			ctx.restore();
 
 			// 5. Signature M3E Tactile Components (Expressive Switch Pill + Thick Wavy Track)
-			//    5a. Chunky M3E Expressive Switch Pill (upper-right flank)
+			//    5a. Chunky M3E Expressive Switch Pill (Fast spatial spring + velocity stretch!)
 			if (!isCompact) {
-				const swCycle = (t / 3.4 + 0.3) % 2;
-				const swSlide =
-					swCycle < 1
-						? m3eSpring(clamp01(swCycle / 0.52))
-						: 1 - m3eSpring(clamp01((swCycle - 1) / 0.52));
+				const swToggle = sampleSpringToggle(t, 1.55, 0.35, M3E_SPRING_FAST);
+				const swSlide = swToggle.value;
 				const swX = width * 0.78 + px * 1.05;
 				const swY = height * 0.30 + py * 1.05;
 				const swW = unit * 0.28;
@@ -410,17 +463,16 @@
 
 				ctx.save();
 				ctx.translate(swX, swY);
-				ctx.rotate(0.18);
+				ctx.rotate(0.18 + swToggle.velocity * 0.08);
 				ctx.fillStyle = p.tonalDeep;
 				ctx.beginPath();
 				ctx.roundRect(-swW / 2, -swH / 2, swW, swH, swH / 2);
 				ctx.fill();
-				// Elastic stretching M3E switch thumb
 				const travel = swW - swH;
 				const thumbX = -travel / 2 + swSlide * travel;
-				const stretch = 1 + Math.sin(clamp01(swCycle % 1 / 0.52) * Math.PI) * 0.22;
+				const stretch = 1 + Math.min(0.32, Math.abs(swToggle.velocity) * 0.42);
 				const thumbW = swH * 0.74 * stretch;
-				const thumbH = swH * 0.74 / Math.sqrt(stretch);
+				const thumbH = (swH * 0.74) / Math.sqrt(stretch);
 				ctx.fillStyle = p.accentIce;
 				ctx.beginPath();
 				ctx.roundRect(thumbX - thumbW / 2, -thumbH / 2, thumbW, thumbH, thumbH / 2);
@@ -428,9 +480,9 @@
 				ctx.restore();
 			}
 
-			//    5b. Chunky M3E Wavy Progress Track (left-middle flank) + inactive track dot
+			//    5b. Chunky M3E Wavy Progress Track (brisk M3E wave flow)
 			const waveW = unit * (isCompact ? 0.30 : 0.38);
-			const waveX = (isCompact ? 0.14 : 0.14) * width + px * 0.75;
+			const waveX = 0.14 * width + px * 0.75;
 			const waveY = 0.55 * height + py * 0.75;
 			const waveAmp = unit * 0.022;
 
@@ -443,46 +495,52 @@
 			for (let i = 0; i <= steps; i++) {
 				const u = i / steps;
 				const x = waveX + (u - 0.5) * waveW;
-				const y = waveY + Math.sin(u * Math.PI * 5 - t * 2.8) * waveAmp;
+				const y = waveY + Math.sin(u * Math.PI * 5 - t * 5.2) * waveAmp;
 				if (i === 0) ctx.moveTo(x, y);
 				else ctx.lineTo(x, y);
 			}
 			ctx.stroke();
 			ctx.restore();
 
-			//    5c. Crisp M3E Scalloped Outline Rings & Mini Star Accents bridging the composition
+			//    5c. Crisp M3E Scalloped Outline Rings driven by snappy spring impulses
+			const ring1 = sampleMorphStep(t, 1.55, 0.18, M3E_SPRING_FAST);
 			ctx.save();
-			ctx.translate(width * 0.31 + px * 0.8, height * 0.44 + Math.sin(t * 1.0) * 6 + py * 0.8);
-			ctx.rotate(t * 0.25);
+			ctx.translate(width * 0.31 + px * 0.8, height * 0.44 + (ring1.squash - 1) * 28 + py * 0.8);
+			ctx.rotate(ring1.stepAngle * 0.85);
+			ctx.scale(ring1.squash, 2 - ring1.squash);
 			pathScallopedCookie(ctx, 6, unit * 0.105, 0.14);
 			ctx.strokeStyle = p.strokeCrisp;
 			ctx.lineWidth = 2.6;
 			ctx.stroke();
 			ctx.restore();
 
+			const ring2 = sampleMorphStep(t, 1.55, 0.68, M3E_SPRING_FAST);
 			ctx.save();
-			ctx.translate(width * 0.69 + px * 0.8, height * 0.50 + Math.cos(t * 1.0) * 6 + py * 0.8);
-			ctx.rotate(-t * 0.28);
+			ctx.translate(width * 0.69 + px * 0.8, height * 0.50 - (ring2.squash - 1) * 28 + py * 0.8);
+			ctx.rotate(-ring2.stepAngle * 0.85);
+			ctx.scale(ring2.squash, 2 - ring2.squash);
 			pathScallopedCookie(ctx, 6, unit * 0.095, 0.14);
 			ctx.strokeStyle = p.strokeCrisp;
 			ctx.lineWidth = 2.6;
 			ctx.stroke();
 			ctx.restore();
 
-			// Two bright crisp M3E mini-stars framing upper-left & lower-right
-			const star1 = sampleMorphStep(t, 3.0, 0.1);
+			// Two bright crisp M3E mini-stars framing upper-left & lower-right (Fast spring pop!)
+			const star1 = sampleMorphStep(t, 1.35, 0.1, M3E_SPRING_FAST);
 			ctx.save();
 			ctx.translate(width * 0.30 + px * 1.1, height * 0.24 + py * 1.1);
 			ctx.rotate(star1.stepAngle);
+			ctx.scale(star1.squash, 2 - star1.squash);
 			pathScallopedCookie(ctx, 4, unit * 0.048, 0.36);
 			ctx.fillStyle = p.accentIce;
 			ctx.fill();
 			ctx.restore();
 
-			const star2 = sampleMorphStep(t, 3.0, 0.6);
+			const star2 = sampleMorphStep(t, 1.35, 0.6, M3E_SPRING_FAST);
 			ctx.save();
 			ctx.translate(width * 0.70 + px * 1.1, height * 0.74 + py * 1.1);
 			ctx.rotate(-star2.stepAngle);
+			ctx.scale(star2.squash, 2 - star2.squash);
 			pathScallopedCookie(ctx, 4, unit * 0.052, 0.36);
 			ctx.fillStyle = p.accentIce;
 			ctx.fill();
@@ -508,9 +566,13 @@
 			lastTime = now;
 			elapsed += dt;
 
-			const lerp = 1 - Math.exp(-dt * 5.5);
-			pointerX += (pointerTargetX - pointerX) * lerp;
-			pointerY += (pointerTargetY - pointerY) * lerp;
+			// True 2D M3E spring physics for pointer parallax (stiffness 180, damping 17)
+			const ax = (pointerTargetX - pointerX) * 180 - pointerVx * 17;
+			const ay = (pointerTargetY - pointerY) * 180 - pointerVy * 17;
+			pointerVx += ax * dt;
+			pointerVy += ay * dt;
+			pointerX += pointerVx * dt;
+			pointerY += pointerVy * dt;
 
 			renderFrame(elapsed);
 			rafId = window.requestAnimationFrame(tick);
