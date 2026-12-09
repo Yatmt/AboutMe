@@ -1,6 +1,7 @@
 ---
 import { getImage } from "astro:assets";
 import BannerWaves from "@components/molecules/BannerWaves.astro";
+import BannerMgCanvas from "./BannerMgCanvas.astro";
 import Icon from "@iconify/svelte";
 import { resolveImageAsset } from "@utils/asset-utils";
 import { url } from "@utils/url-utils";
@@ -195,38 +196,7 @@ const initialMobileBanner = page === "home";
 	data-subtitle-typewriter-pause-time={String(Math.max(typewriter.pauseTime ?? 2000, 0))}
 >
 	<div class="banner-stage__media" aria-hidden="true">
-		<picture>
-			{initialDesktopImage?.avifSrcset && (
-				<source media="(min-width: 1024px)" type="image/avif" srcset={initialDesktopImage.avifSrcset} sizes="100vw" />
-			)}
-			{initialDesktopImage?.webpSrcset && (
-				<source media="(min-width: 1024px)" type="image/webp" srcset={initialDesktopImage.webpSrcset} sizes="100vw" />
-			)}
-			{initialDesktopImage && !initialDesktopImage.avifSrcset && !initialDesktopImage.webpSrcset && (
-				<source media="(min-width: 1024px)" srcset={initialDesktopImage.fallback} />
-			)}
-			{initialMobileBanner && initialMobileImage?.avifSrcset && (
-				<source media="(max-width: 1023.98px)" type="image/avif" srcset={initialMobileImage.avifSrcset} sizes="100vw" />
-			)}
-			{initialMobileBanner && initialMobileImage?.webpSrcset && (
-				<source media="(max-width: 1023.98px)" type="image/webp" srcset={initialMobileImage.webpSrcset} sizes="100vw" />
-			)}
-			{initialMobileBanner && initialMobileImage && !initialMobileImage.avifSrcset && !initialMobileImage.webpSrcset && (
-				<source media="(max-width: 1023.98px)" srcset={initialMobileImage.fallback} />
-			)}
-			<img
-				class="banner-stage__image banner-stage__image--front banner-stage__image--active"
-				src={initialMobileBanner ? initialSrc || undefined : undefined}
-				width={initialImage?.width}
-				height={initialImage?.height}
-				fetchpriority="high"
-				loading="eager"
-				decoding="async"
-				alt=""
-				style={`object-position: ${siteConfig.banner.position ?? "center"};`}
-			/>
-		</picture>
-		<img class="banner-stage__image banner-stage__image--back" alt="" />
+		<BannerMgCanvas />
 	</div>
 	{siteConfig.banner.dim.enable && (
 		<div class="banner-stage__scrim" style={`--banner-dim-opacity: ${dimOpacity}`}></div>
@@ -1049,11 +1019,11 @@ const initialMobileBanner = page === "home";
 
 		.banner-stage__scrim
 			z-index: 1
-			background: unquote("rgb(0 0 0 / calc(var(--banner-dim-opacity) * 0.55))")
+			background: radial-gradient(ellipse 68% 60% at 50% 48%, rgba(4, 24, 72, 0.24) 0%, rgba(4, 24, 72, 0.06) 70%, rgba(4, 24, 72, 0.16) 100%)
 			pointer-events: none
 
 		:global(html.dark) .banner-stage__scrim
-			background: unquote("rgb(0 0 0 / var(--banner-dim-opacity))")
+			background: radial-gradient(ellipse 68% 60% at 50% 48%, rgba(2, 12, 38, 0.28) 0%, rgba(2, 12, 38, 0.08) 70%, rgba(2, 12, 38, 0.22) 100%)
 
 		.banner-stage__copy
 			z-index: 2
