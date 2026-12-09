@@ -3,18 +3,21 @@ import IconButton from "@components/atoms/action/IconButton.svelte";
 import ProgressIndicator from "@components/atoms/feedback/ProgressIndicator.svelte";
 import Tooltip from "@components/atoms/overlay/Tooltip.svelte";
 import Icon from "@iconify/svelte";
+import type { McStyle } from "@utils/mc-types";
 import { collapse } from "@utils/motion";
 import {
 	COVER_THEME_STORAGE_KEY,
 	LYRICS_OPEN_STORAGE_KEY,
 	dispatchMusicReactive,
-	extractHueFromCover,
+	extractThemeFromCover,
 	findActiveLyricIndex,
 	loadTrackLyrics,
 	type LyricLine,
 } from "@utils/music/music-extras";
 import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
+import { getStyle, setStyle } from "@utils/theme-utils";
 import { onMount } from "svelte";
+import { getDefaultStyle } from "@/config";
 import type { ResolvedMusicOptions } from "@/config/musicConfig";
 import type {
 	MusicErrorCode,
@@ -77,6 +80,7 @@ let lyricsLoading = $state(false);
 let lyricsBoxEl = $state<HTMLDivElement | null>(null);
 let playerEl = $state<HTMLElement | null>(null);
 let savedBaseHue: number | null = null;
+let savedBaseStyle: McStyle | null = null;
 let lastAppliedCoverKey = "";
 let lastLoadedLrcKey = "";
 let lastDispatchedTrackId: string | null = null;
@@ -153,6 +157,14 @@ const liveMessage = $derived.by(() => {
 	return "";
 });
 
+function resolveColorStyle(): McStyle {
+	if (savedBaseStyle && savedBaseStyle !== "monochrome") {
+		return savedBaseStyle;
+	}
+	const fallback = getDefaultStyle() as McStyle;
+	return fallback === "monochrome" ? "tonalSpot" : fallback;
+}
+
 async function syncCoverTheme(track: MusicSnapshot["currentTrack"], force = false): Promise<void> {
 	if (!coverThemeEnabled || !track) return;
 	const key = `${track.id}:${track.cover ?? ""}`;
@@ -161,10 +173,22 @@ async function syncCoverTheme(track: MusicSnapshot["currentTrack"], force = fals
 	if (savedBaseHue === null) {
 		savedBaseHue = getHue();
 	}
-	const hue = await extractHueFromCover(track.cover, `${track.title}-${track.artist ?? ""}`);
-	if (coverThemeEnabled) {
-		setHue(hue);
+	if (savedBaseStyle === null) {
+		savedBaseStyle = getStyle();
 	}
+	const theme = await extractThemeFromCover(track.cover);
+	if (!coverThemeEnabled || lastAppliedCoverKey !== key || !theme) return;
+	if (theme.kind === "monochrome") {
+		if (getStyle() !== "monochrome") {
+			setStyle("monochrome");
+		}
+		return;
+	}
+	const targetStyle = resolveColorStyle();
+	if (getStyle() !== targetStyle) {
+		setStyle(targetStyle);
+	}
+	setHue(theme.hue);
 }
 
 async function syncLyrics(track: MusicSnapshot["currentTrack"]): Promise<void> {
@@ -196,9 +220,12 @@ function toggleCoverTheme(): void {
 		}
 	} else {
 		lastAppliedCoverKey = "";
-		const restore = savedBaseHue ?? getDefaultHue();
+		const restoreHue = savedBaseHue ?? getDefaultHue();
+		const restoreStyle = savedBaseStyle ?? (getDefaultStyle() as McStyle);
 		savedBaseHue = null;
-		setHue(restore);
+		savedBaseStyle = null;
+		setStyle(restoreStyle);
+		setHue(restoreHue);
 	}
 }
 

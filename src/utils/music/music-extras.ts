@@ -13,6 +13,10 @@ export interface MusicReactivePayload {
 	readonly trackChanged: boolean;
 }
 
+export type CoverThemeResult =
+	| { readonly kind: "monochrome" }
+	| { readonly kind: "color"; readonly hue: number };
+
 export const MUSIC_REACTIVE_EVENT = "shirone:music-reactive";
 export const COVER_THEME_STORAGE_KEY = "shirone:music-cover-theme";
 export const LYRICS_OPEN_STORAGE_KEY = "shirone:music-lyrics-open";
@@ -73,7 +77,8 @@ export function parseLrc(raw: string): LyricLine[] {
 	const hasHan = (s: string) => /[\u4e00-\u9fff]/.test(s);
 	const hasKana = (s: string) => /[\u3040-\u30ff]/.test(s);
 	const isLikelyZh = (s: string) => hasHan(s) && !hasKana(s);
-	const inlineBilingualRe = /^(.+?)\s*[（(]([^()（）]*[\u4e00-\u9fff][^()（）]*)[)）]$/;
+	const inlineBilingualRe =
+		/^(.+?)\s*[（(]([^()（）]*[\u4e00-\u9fff][^()（）]*)[)）]$/;
 
 	return [...byTime.entries()]
 		.sort((a, b) => a[0] - b[0])
@@ -177,88 +182,128 @@ function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
 	return [h * 60, s, l];
 }
 
-function hashSeedHue(seed: string): number {
-	let hash = 2166136261;
-	for (let i = 0; i < seed.length; i++) {
-		hash ^= seed.charCodeAt(i);
-		hash = Math.imul(hash, 16777619);
-	}
-	return Math.abs(hash) % 360;
-}
-
-const coverHueCache = new Map<string, number>();
+const coverThemeCache = new Map<string, CoverThemeResult>();
 
 /**
- * Extract dominant vibrant hue (0–359) from a track cover image.
- * Falls back gracefully to a deterministic track-based hue if the remote CDN blocks CORS canvas reads.
+ * Extract theme info from a track cover image:
+ * - Returns `{ kind: "monochrome" }` for black-and-white / near-achromatic covers.
+ * - Returns `{ kind: "color", hue }` using a 36-bin dominant-cluster hue histogram
+ *   so opposing colors never average into an unrelated hue.
+ * - Returns `null` if the cover cannot be read (e.g. CORS or network failure),
+ *   never fabricating an arbitrary fallback color.
  */
-export async function extractHueFromCover(
+export async function extractThemeFromCover(
 	coverUrl: string | undefined,
-	fallbackSeed: string,
-): Promise<number> {
-	const key = coverUrl?.trim() || `seed:${fallbackSeed}`;
-	const cached = coverHueCache.get(key);
-	if (cached !== undefined) return cached;
+): Promise<CoverThemeResult | null> {
+	const key = coverUrl?.trim();
+	if (!key || typeof document === "undefined") return null;
 
-	if (coverUrl && typeof document !== "undefined") {
-		const extracted = await new Promise<number | null>((resolve) => {
-			const img = new Image();
-			img.crossOrigin = "anonymous";
-			img.decoding = "async";
-			const timer = setTimeout(() => resolve(null), 5000);
-			img.onload = () => {
-				clearTimeout(timer);
-				try {
-					const size = 24;
-					const canvas = document.createElement("canvas");
-					canvas.width = size;
-					canvas.height = size;
-					const ctx = canvas.getContext("2d", { willReadFrequently: true });
-					if (!ctx) {
-						resolve(null);
-						return;
-					}
-					ctx.drawImage(img, 0, 0, size, size);
-					const { data } = ctx.getImageData(0, 0, size, size);
-					let sumSin = 0;
-					let sumCos = 0;
-					let weightSum = 0;
-					for (let i = 0; i < data.length; i += 4) {
-						if (data[i + 3] < 128) continue;
-						const [h, s, l] = rgbToHsl(data[i], data[i + 1], data[i + 2]);
-						// Ignore near-gray, near-black, and near-white pixels
-						if (s < 0.18 || l < 0.12 || l > 0.9) continue;
-						const weight = s * s * (1 - Math.abs(l - 0.5) * 1.4);
-						const rad = (h * Math.PI) / 180;
-						sumSin += Math.sin(rad) * weight;
-						sumCos += Math.cos(rad) * weight;
-						weightSum += weight;
-					}
-					if (weightSum <= 0.001) {
-						resolve(null);
-						return;
-					}
-					let deg = (Math.atan2(sumSin, sumCos) * 180) / Math.PI;
-					if (deg < 0) deg += 360;
-					resolve(Math.round(deg) % 360);
-				} catch {
+	const cached = coverThemeCache.get(key);
+	if (cached) return cached;
+
+	const extracted = await new Promise<CoverThemeResult | null>((resolve) => {
+		const img = new Image();
+		img.crossOrigin = "anonymous";
+		img.decoding = "async";
+		const timer = setTimeout(() => resolve(null), 5000);
+		img.onload = () => {
+			clearTimeout(timer);
+			try {
+				const size = 36;
+				const canvas = document.createElement("canvas");
+				canvas.width = size;
+				canvas.height = size;
+				const ctx = canvas.getContext("2d", { willReadFrequently: true });
+				if (!ctx) {
 					resolve(null);
+					return;
 				}
-			};
-			img.onerror = () => {
-				clearTimeout(timer);
+				ctx.drawImage(img, 0, 0, size, size);
+				const { data } = ctx.getImageData(0, 0, size, size);
+
+				const BINS = 36;
+				const binWeight = new Float64Array(BINS);
+				const binSin = new Float64Array(BINS);
+				const binCos = new Float64Array(BINS);
+
+				let opaqueCount = 0;
+				let chromaticCount = 0;
+
+				for (let i = 0; i < data.length; i += 4) {
+					if (data[i + 3] < 128) continue;
+					opaqueCount++;
+
+					const r = data[i];
+					const g = data[i + 1];
+					const b = data[i + 2];
+					const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+					if (chroma < 26) continue;
+
+					const [h, s, l] = rgbToHsl(r, g, b);
+					if (s < 0.16 || l < 0.08 || l > 0.92) continue;
+
+					chromaticCount++;
+					const lightnessFactor = Math.max(0.1, 1 - Math.abs(l - 0.5) * 1.15);
+					const weight =
+						(chroma / 255) ** 1.4 * (0.4 + s * 0.6) * lightnessFactor;
+					const normHue = ((h % 360) + 360) % 360;
+					const bin = Math.floor(normHue / 10) % BINS;
+					const rad = (normHue * Math.PI) / 180;
+
+					binWeight[bin] += weight;
+					binSin[bin] += Math.sin(rad) * weight;
+					binCos[bin] += Math.cos(rad) * weight;
+				}
+
+				if (opaqueCount === 0) {
+					resolve(null);
+					return;
+				}
+
+				// Fewer than 6% chromatic pixels -> treat as black-and-white / monochrome cover
+				if (chromaticCount / opaqueCount < 0.06) {
+					resolve({ kind: "monochrome" });
+					return;
+				}
+
+				let bestBin = 0;
+				let bestClusterWeight = -1;
+				for (let b = 0; b < BINS; b++) {
+					const prev = (b + BINS - 1) % BINS;
+					const next = (b + 1) % BINS;
+					const clusterWeight =
+						binWeight[prev] + binWeight[b] + binWeight[next];
+					if (clusterWeight > bestClusterWeight) {
+						bestClusterWeight = clusterWeight;
+						bestBin = b;
+					}
+				}
+
+				if (bestClusterWeight <= 0.001) {
+					resolve({ kind: "monochrome" });
+					return;
+				}
+
+				const prev = (bestBin + BINS - 1) % BINS;
+				const next = (bestBin + 1) % BINS;
+				const sumSin = binSin[prev] + binSin[bestBin] + binSin[next];
+				const sumCos = binCos[prev] + binCos[bestBin] + binCos[next];
+				let deg = (Math.atan2(sumSin, sumCos) * 180) / Math.PI;
+				if (deg < 0) deg += 360;
+				resolve({ kind: "color", hue: Math.round(deg) % 360 });
+			} catch {
 				resolve(null);
-			};
-			img.src = coverUrl;
-		});
+			}
+		};
+		img.onerror = () => {
+			clearTimeout(timer);
+			resolve(null);
+		};
+		img.src = key;
+	});
 
-		if (extracted !== null) {
-			coverHueCache.set(key, extracted);
-			return extracted;
-		}
+	if (extracted !== null) {
+		coverThemeCache.set(key, extracted);
 	}
-
-	const fallback = hashSeedHue(fallbackSeed);
-	coverHueCache.set(key, fallback);
-	return fallback;
+	return extracted;
 }
