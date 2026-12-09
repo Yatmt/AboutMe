@@ -1,14 +1,15 @@
 ---
 /**
- * Pure-blue 60fps Motion Graphics (MG) choreographed banner inspired by
- * Cube's "Pixel Journey" (BV18Z4y1V756) — re-imagined in a pure-blue palette.
+ * Material 3 Expressive (M3E) × Pixel Journey 60fps Banner MG Animation.
  *
- * 16-second seamless 5-act loop with AE-style snappy easing & geometric transitions:
- *   Act 1 (0.0–3.4s): Plexus dot-line geometric constellation network (hard-cut entry)
- *   Act 2 (3.4–6.2s): Minimalist mirrored hourglass triangles -> giant 360° radial pie wipe
- *   Act 3 (6.2–9.6s): Thick trim-path orbital arcs with motion-blur trails + 2.5D flipping triangles
- *   Act 4 (9.6–12.6s): Deep midnight-blue tension buildup (glowing cross-lasers & racing polyline)
- *   Act 5 (12.6–16.0s): Climax radial flash burst + high-speed geometric shard explosion -> iris wipe to Act 1
+ * Designed to harmonize seamlessly with Shirone's M3E design system:
+ * - Dynamic HCT Color Roles: reads live `--mc-*` tokens from `:root` (defaulting to pure blue
+ *   hue 245) and updates instantaneously on light/dark mode, hue, or palette style changes.
+ * - Official M3E Expressive Shapes: imports `loadingShapes` (androidx.graphics.shapes
+ *   RoundedPolygon + Morph cubics) and pairs them with rounded-corner triangles, squircles,
+ *   capsules, and M3E wavy tracks.
+ * - Expressive Spring Physics: damped spatial spring overshoot paired with snappy AE expo curves
+ *   across a seamless 16-second 5-act Pixel Journey choreography.
  */
 ---
 
@@ -17,27 +18,46 @@
 </div>
 
 <script>
-	import { THEME_CHANGE_EVENT, WALLPAPER_MODE_CHANGE_EVENT } from "@constants/constants";
+	import {
+		loadingShapes,
+		type MorphData,
+	} from "@components/atoms/feedback/loadingShapes";
+	import {
+		THEME_CHANGE_EVENT,
+		WALLPAPER_MODE_CHANGE_EVENT,
+	} from "@constants/constants";
 	import { prefersReducedMotion } from "@utils/motion";
 
-	// Pure-blue palette tokens (no off-hue colors; high contrast for white title & nav)
-	const C = {
-		midnight: "#030B1F",
-		deepNavy: "#061942",
-		cobalt: "#092D82",
-		royal: "#0E48D9",
-		electric: "#1A6EFF",
-		azure: "#2E8BFF",
-		sky: "#62B0FF",
-		ice: "#B8DEFF",
-		whiteBlue: "#EEF7FF",
-		pureWhite: "#FFFFFF",
-	};
+	interface M3eBannerPalette {
+		// Deep & vibrant stage surfaces (always high-contrast for white title & nav)
+		stageDeep: string;
+		stageMid: string;
+		stageBright: string;
+		stageVoid: string;
+		// Tonal accents directly derived from live M3E `--mc-*` tokens
+		primary: string;
+		primaryContainer: string;
+		primaryFixed: string;
+		primaryFixedDim: string;
+		onPrimaryFixed: string;
+		onPrimaryFixedVariant: string;
+		secondaryFixed: string;
+		tertiaryFixed: string;
+		highlight: string;
+	}
 
 	const LOOP_DURATION = 16.0;
+	const M3E_MORPHS: readonly MorphData[] = loadingShapes.indeterminate.morphs;
+	const M3E_SHAPE_SCALE = loadingShapes.indeterminate.scale;
 
-	// AE-grade snappy easing functions
 	const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+	// M3E Expressive Spatial Spring (underdamped snappy overshoot)
+	function m3eSpatialSpring(t: number): number {
+		const x = clamp01(t);
+		if (x === 0 || x === 1) return x;
+		return 1 - Math.exp(-7.2 * x) * Math.cos(10.5 * x);
+	}
 
 	function easeInOutExpo(t: number): number {
 		const x = clamp01(t);
@@ -60,14 +80,148 @@
 		return 1 - (1 - x) ** 4;
 	}
 
-	function easeOutBack(t: number): number {
-		const x = clamp01(t);
-		const c1 = 1.70158;
-		const c3 = c1 + 1;
-		return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2;
+	// Color parsing & mixing helper so canvas layers blend smoothly with live M3E tokens
+	function parseHexRgb(hex: string, fallback: [number, number, number]): [number, number, number] {
+		const clean = hex.trim().replace(/^#/, "");
+		if (clean.length === 6) {
+			const n = Number.parseInt(clean, 16);
+			if (Number.isFinite(n)) {
+				return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+			}
+		}
+		if (clean.length === 3) {
+			const r = Number.parseInt(clean[0] + clean[0], 16);
+			const g = Number.parseInt(clean[1] + clean[1], 16);
+			const b = Number.parseInt(clean[2] + clean[2], 16);
+			if (Number.isFinite(r + g + b)) return [r, g, b];
+		}
+		const m = hex.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+		if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+		return fallback;
 	}
 
-	// Deterministic pseudo-random generator for crisp repeatable choreography
+	function mixColor(a: string, b: string, ratio: number, alpha = 1): string {
+		const [r1, g1, b1] = parseHexRgb(a, [14, 72, 217]);
+		const [r2, g2, b2] = parseHexRgb(b, [6, 25, 66]);
+		const t = clamp01(ratio);
+		const r = Math.round(r1 + (r2 - r1) * t);
+		const g = Math.round(g1 + (g2 - g1) * t);
+		const bl = Math.round(b1 + (b2 - b1) * t);
+		return alpha >= 1
+			? `rgb(${r}, ${g}, ${bl})`
+			: `rgba(${r}, ${g}, ${bl}, ${alpha.toFixed(3)})`;
+	}
+
+	function withAlpha(color: string, alpha: number): string {
+		const [r, g, b] = parseHexRgb(color, [184, 222, 255]);
+		return `rgba(${r}, ${g}, ${b}, ${clamp01(alpha).toFixed(3)})`;
+	}
+
+	function readM3ePalette(): M3eBannerPalette {
+		const cs = getComputedStyle(document.documentElement);
+		const dark = document.documentElement.classList.contains("dark");
+		const read = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb;
+
+		const primary = read("--mc-primary", dark ? "#ADC6FF" : "#1A5EE8");
+		const primaryContainer = read("--mc-primary-container", dark ? "#004494" : "#D8E2FF");
+		const primaryFixed = read("--mc-primary-fixed", "#D8E2FF");
+		const primaryFixedDim = read("--mc-primary-fixed-dim", "#ADC6FF");
+		const onPrimaryFixed = read("--mc-on-primary-fixed", "#001A41");
+		const onPrimaryFixedVariant = read("--mc-on-primary-fixed-variant", "#004494");
+		const secondaryFixed = read("--mc-secondary-fixed", "#D6E3FF");
+		const tertiaryFixed = read("--mc-tertiary-fixed", "#CBE6FF");
+
+		// Compose tonal stage surfaces strictly from M3E fixed/primary roles so
+		// the banner always harmonizes with the page's M3E cards & BannerWaves,
+		// while guaranteeing high contrast for white title & top app bar.
+		const stageVoid = mixColor(onPrimaryFixed, "#020817", dark ? 0.55 : 0.35);
+		const stageDeep = dark
+			? mixColor(onPrimaryFixed, onPrimaryFixedVariant, 0.42)
+			: mixColor(onPrimaryFixedVariant, onPrimaryFixed, 0.22);
+		const stageMid = dark
+			? mixColor(onPrimaryFixedVariant, primary, 0.25)
+			: mixColor(onPrimaryFixedVariant, primary, 0.55);
+		const stageBright = dark
+			? mixColor(onPrimaryFixedVariant, primaryFixedDim, 0.38)
+			: mixColor(primary, primaryFixedDim, 0.24);
+
+		return {
+			stageDeep,
+			stageMid,
+			stageBright,
+			stageVoid,
+			primary,
+			primaryContainer,
+			primaryFixed,
+			primaryFixedDim,
+			onPrimaryFixed,
+			onPrimaryFixedVariant,
+			secondaryFixed,
+			tertiaryFixed,
+			highlight: "#F4F9FF",
+		};
+	}
+
+	// Draw an official M3E Morph shape (from androidx.graphics.shapes cubic data) centered at (0,0)
+	function pathM3eMorph(
+		c: CanvasRenderingContext2D,
+		morphIndex: number,
+		progress: number,
+		size: number,
+	) {
+		const morph = M3E_MORPHS[((morphIndex % M3E_MORPHS.length) + M3E_MORPHS.length) % M3E_MORPHS.length];
+		const t = clamp01(progress);
+		const s = size * M3E_SHAPE_SCALE;
+		const half = s * 0.5;
+
+		c.beginPath();
+		for (let i = 0; i < morph.length; i++) {
+			const [a, b] = morph[i];
+			const x0 = (a[0] + (b[0] - a[0]) * t) * s - half;
+			const y0 = (a[1] + (b[1] - a[1]) * t) * s - half;
+			const cx0 = (a[2] + (b[2] - a[2]) * t) * s - half;
+			const cy0 = (a[3] + (b[3] - a[3]) * t) * s - half;
+			const cx1 = (a[4] + (b[4] - a[4]) * t) * s - half;
+			const cy1 = (a[5] + (b[5] - a[5]) * t) * s - half;
+			const x1 = (a[6] + (b[6] - a[6]) * t) * s - half;
+			const y1 = (a[7] + (b[7] - a[7]) * t) * s - half;
+			if (i === 0) c.moveTo(x0, y0);
+			c.bezierCurveTo(cx0, cy0, cx1, cy1, x1, y1);
+		}
+		c.closePath();
+	}
+
+	// Draw a smooth M3E rounded-corner polygon (triangles, diamonds, etc.)
+	function pathRoundedPolygon(
+		c: CanvasRenderingContext2D,
+		pts: readonly [number, number][],
+		radius: number,
+	) {
+		const n = pts.length;
+		if (n < 3) return;
+		c.beginPath();
+		for (let i = 0; i < n; i++) {
+			const prev = pts[(i - 1 + n) % n];
+			const curr = pts[i];
+			const next = pts[(i + 1) % n];
+			const v1x = prev[0] - curr[0];
+			const v1y = prev[1] - curr[1];
+			const v2x = next[0] - curr[0];
+			const v2y = next[1] - curr[1];
+			const l1 = Math.hypot(v1x, v1y) || 1;
+			const l2 = Math.hypot(v2x, v2y) || 1;
+			const r = Math.min(radius, l1 * 0.38, l2 * 0.38);
+			const p1x = curr[0] + (v1x / l1) * r;
+			const p1y = curr[1] + (v1y / l1) * r;
+			const p2x = curr[0] + (v2x / l2) * r;
+			const p2y = curr[1] + (v2y / l2) * r;
+			if (i === 0) c.moveTo(p1x, p1y);
+			else c.lineTo(p1x, p1y);
+			c.quadraticCurveTo(curr[0], curr[1], p2x, p2y);
+		}
+		c.closePath();
+	}
+
 	function mulberry32(seed: number) {
 		let a = seed >>> 0;
 		return () => {
@@ -79,7 +233,7 @@
 		};
 	}
 
-	// Pre-generated Act 1 Plexus nodes
+	// Act 1: M3E Tonal Plexus nodes (circles, pills, mini M3E morph shapes)
 	interface PlexusNode {
 		nx: number;
 		ny: number;
@@ -87,39 +241,40 @@
 		vx: number;
 		vy: number;
 		delay: number;
-		color: string;
-		ring?: boolean;
+		kind: "dot" | "ring" | "pill" | "m3e";
+		morphIdx: number;
+		tone: 0 | 1 | 2 | 3;
 		depth: number;
 	}
 
 	const PLEXUS_NODES: PlexusNode[] = (() => {
-		const rand = mulberry32(1841756);
-		const palette = [C.pureWhite, C.ice, C.sky, C.deepNavy, C.cobalt, C.whiteBlue];
+		const rand = mulberry32(2451841);
+		const kinds: PlexusNode["kind"][] = ["dot", "dot", "ring", "pill", "m3e"];
 		const nodes: PlexusNode[] = [];
-		for (let i = 0; i < 24; i++) {
-			// Distribute across wide banner with slight breathing room near dead-center
+		for (let i = 0; i < 22; i++) {
 			let nx = 0.06 + rand() * 0.88;
-			let ny = 0.12 + rand() * 0.76;
-			if (Math.abs(nx - 0.5) < 0.12 && Math.abs(ny - 0.5) < 0.14) {
-				nx += nx < 0.5 ? -0.14 : 0.14;
+			let ny = 0.14 + rand() * 0.72;
+			if (Math.abs(nx - 0.5) < 0.13 && Math.abs(ny - 0.5) < 0.15) {
+				nx += nx < 0.5 ? -0.15 : 0.15;
 			}
 			nodes.push({
 				nx,
 				ny,
-				r: 5 + rand() * 20,
-				vx: (rand() - 0.5) * 0.045,
-				vy: (rand() - 0.5) * 0.035,
-				delay: rand() * 0.28,
-				color: palette[Math.floor(rand() * palette.length)],
-				ring: rand() > 0.72,
-				depth: 0.4 + rand() * 0.9,
+				r: 6 + rand() * 19,
+				vx: (rand() - 0.5) * 0.04,
+				vy: (rand() - 0.5) * 0.032,
+				delay: rand() * 0.26,
+				kind: kinds[Math.floor(rand() * kinds.length)],
+				morphIdx: Math.floor(rand() * M3E_MORPHS.length),
+				tone: (Math.floor(rand() * 4) as 0 | 1 | 2 | 3),
+				depth: 0.4 + rand() * 0.85,
 			});
 		}
 		return nodes;
 	})();
 
-	// Pre-generated Act 3 2.5D perspective-flipping triangles
-	interface FlipTri {
+	// Act 3: 2.5D perspective-flipping M3E rounded triangles & scalloped badges
+	interface FlipShape {
 		nx: number;
 		ny: number;
 		size: number;
@@ -129,72 +284,68 @@
 		flipSpeed: number;
 		driftX: number;
 		driftY: number;
-		colorA: string;
-		colorB: string;
+		isM3eBadge: boolean;
+		morphIdx: number;
+		tonePair: 0 | 1 | 2;
 	}
 
-	const FLIP_TRIS: FlipTri[] = (() => {
-		const rand = mulberry32(316209);
-		const pairs: [string, string][] = [
-			[C.ice, C.royal],
-			[C.sky, C.deepNavy],
-			[C.whiteBlue, C.azure],
-			[C.azure, C.midnight],
-		];
-		const list: FlipTri[] = [];
-		for (let i = 0; i < 16; i++) {
-			const pair = pairs[i % pairs.length];
+	const FLIP_SHAPES: FlipShape[] = (() => {
+		const rand = mulberry32(2025316);
+		const list: FlipShape[] = [];
+		for (let i = 0; i < 15; i++) {
 			list.push({
-				nx: 0.08 + rand() * 0.84,
-				ny: 0.12 + rand() * 0.76,
-				size: 22 + rand() * 44,
-				phase: rand() * 0.35,
+				nx: 0.07 + rand() * 0.86,
+				ny: 0.13 + rand() * 0.74,
+				size: 24 + rand() * 42,
+				phase: rand() * 0.34,
 				rot0: rand() * Math.PI * 2,
-				spin: (rand() > 0.5 ? 1 : -1) * (1.2 + rand() * 1.8),
-				flipSpeed: 1.8 + rand() * 2.4,
-				driftX: (rand() - 0.5) * 0.16,
-				driftY: (rand() - 0.5) * 0.12,
-				colorA: pair[0],
-				colorB: pair[1],
+				spin: (rand() > 0.5 ? 1 : -1) * (1.1 + rand() * 1.6),
+				flipSpeed: 1.6 + rand() * 2.2,
+				driftX: (rand() - 0.5) * 0.15,
+				driftY: (rand() - 0.5) * 0.11,
+				isM3eBadge: i % 3 === 0,
+				morphIdx: i % M3E_MORPHS.length,
+				tonePair: (i % 3) as 0 | 1 | 2,
 			});
 		}
 		return list;
 	})();
 
-	// Pre-generated Act 5 climax radial geometric shards
+	// Act 5: M3E Expressive radial burst shards (rounded triangles, squircles, pills, mini M3E shapes)
 	interface BurstShard {
 		angle: number;
 		dist: number;
 		size: number;
-		kind: "tri" | "diamond" | "bar" | "dot" | "ring";
-		color: string;
+		kind: "rtri" | "squircle" | "pill" | "dot" | "m3e";
+		morphIdx: number;
+		tone: 0 | 1 | 2 | 3;
 		spin: number;
 		delay: number;
 	}
 
 	const BURST_SHARDS: BurstShard[] = (() => {
-		const rand = mulberry32(99047);
-		const kinds: BurstShard["kind"][] = ["tri", "diamond", "bar", "dot", "ring"];
-		const colors = [C.pureWhite, C.ice, C.sky, C.azure, C.whiteBlue, C.cobalt];
+		const rand = mulberry32(2025047);
+		const kinds: BurstShard["kind"][] = ["rtri", "squircle", "pill", "dot", "m3e"];
 		const list: BurstShard[] = [];
-		for (let i = 0; i < 56; i++) {
+		for (let i = 0; i < 50; i++) {
 			list.push({
-				angle: (i / 56) * Math.PI * 2 + (rand() - 0.5) * 0.18,
-				dist: 0.22 + rand() * 0.72,
-				size: 7 + rand() * 20,
+				angle: (i / 50) * Math.PI * 2 + (rand() - 0.5) * 0.16,
+				dist: 0.22 + rand() * 0.70,
+				size: 8 + rand() * 20,
 				kind: kinds[Math.floor(rand() * kinds.length)],
-				color: colors[Math.floor(rand() * colors.length)],
-				spin: (rand() - 0.5) * 6,
-				delay: rand() * 0.12,
+				morphIdx: i % M3E_MORPHS.length,
+				tone: (Math.floor(rand() * 4) as 0 | 1 | 2 | 3),
+				spin: (rand() - 0.5) * 5.2,
+				delay: rand() * 0.11,
 			});
 		}
 		return list;
 	})();
 
-	// Act 4 racing polyline waypoints (normalized to stage)
+	// Act 4 racing rounded polyline waypoints
 	const POLYLINE_POINTS: [number, number][] = [
-		[0.06, 0.78],
-		[0.18, 0.78],
+		[0.06, 0.76],
+		[0.18, 0.76],
 		[0.24, 0.30],
 		[0.36, 0.30],
 		[0.42, 0.66],
@@ -226,14 +377,17 @@
 		let dpr = 1;
 		let rafId: number | null = null;
 		let lastTime = performance.now();
-		let elapsed = 0.8; // Start right inside vibrant Act 1 Plexus bloom
+		let elapsed = 0.85;
 		let inViewport = true;
 		let pointerTargetX = 0;
 		let pointerTargetY = 0;
 		let pointerX = 0;
 		let pointerY = 0;
+		let palette = readM3ePalette();
 
-		const isDark = () => document.documentElement.classList.contains("dark");
+		function refreshPalette() {
+			palette = readM3ePalette();
+		}
 
 		function resize() {
 			const rect = stage!.getBoundingClientRect();
@@ -248,59 +402,62 @@
 			renderFrame(elapsed);
 		}
 
+		function pickTone(pal: M3eBannerPalette, tone: 0 | 1 | 2 | 3): string {
+			if (tone === 0) return pal.highlight;
+			if (tone === 1) return pal.primaryFixed;
+			if (tone === 2) return pal.primaryFixedDim;
+			return pal.tertiaryFixed;
+		}
+
 		// =========================================================================
-		// ACT 1 (0.0–3.4s): Plexus Dot-Line Geometric Constellation
+		// ACT 1 (0.0–3.4s): M3E Tonal Plexus (Pills, Circles & Morph Nodes)
 		// =========================================================================
 		function drawAct1Plexus(
 			c: CanvasRenderingContext2D,
+			pal: M3eBannerPalette,
 			localT: number,
 			dur: number,
 			px: number,
 			py: number,
 		) {
 			const p = clamp01(localT / dur);
-			const dark = isDark();
-
-			// High-saturation pure-blue flat/gradient stage
 			const bg = c.createLinearGradient(0, 0, width, height);
-			bg.addColorStop(0, dark ? "#07266E" : "#0D4CE0");
-			bg.addColorStop(1, dark ? "#0E48C9" : "#227BFF");
+			bg.addColorStop(0, pal.stageDeep);
+			bg.addColorStop(0.55, pal.stageMid);
+			bg.addColorStop(1, pal.stageBright);
 			c.fillStyle = bg;
 			c.fillRect(0, 0, width, height);
 
-			// Subtle zoom camera push & exit snap-collapse
 			const exitP = clamp01((p - 0.84) / 0.16);
 			const exitEase = easeInExpo(exitP);
-			const camScale = 1 + p * 0.08 - exitEase * 0.35;
+			const camScale = 1 + p * 0.07 - exitEase * 0.32;
 
 			const cx = width * 0.5;
 			const cy = height * 0.5;
 			const unit = Math.min(width, height);
 			const maxDist = Math.max(width, height) * 0.23;
 
-			// Compute animated node positions
 			const pts: { x: number; y: number; r: number; node: PlexusNode; s: number }[] = [];
 			for (const node of PLEXUS_NODES) {
-				const intro = clamp01((p - node.delay) / 0.24);
-				const s = easeOutBack(intro) * (1 - exitEase);
+				const intro = clamp01((p - node.delay) / 0.32);
+				const s = Math.max(0, m3eSpatialSpring(intro)) * (1 - exitEase);
 				if (s <= 0.01) continue;
-				const rawX = (node.nx + node.vx * localT * 1.4) * width;
-				const rawY = (node.ny + node.vy * localT * 1.4) * height;
+				const rawX = (node.nx + node.vx * localT * 1.35) * width;
+				const rawY = (node.ny + node.vy * localT * 1.35) * height;
 				const x = cx + (rawX - cx) * camScale + px * node.depth;
 				const y = cy + (rawY - cy) * camScale + py * node.depth;
 				pts.push({ x, y, r: node.r * (unit / 420) * s, node, s });
 			}
 
-			// Plexus triangular mesh connections
+			// Soft tonal Plexus connections
 			c.lineWidth = 1.4;
+			c.lineCap = "round";
 			for (let i = 0; i < pts.length; i++) {
 				for (let j = i + 1; j < pts.length; j++) {
-					const dx = pts[i].x - pts[j].x;
-					const dy = pts[i].y - pts[j].y;
-					const d = Math.hypot(dx, dy);
+					const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
 					if (d < maxDist) {
-						const alpha = (1 - d / maxDist) * 0.55 * (1 - exitEase);
-						c.strokeStyle = `rgba(204, 234, 255, ${alpha.toFixed(3)})`;
+						const alpha = (1 - d / maxDist) * 0.48 * (1 - exitEase);
+						c.strokeStyle = withAlpha(pal.primaryFixed, alpha);
 						c.beginPath();
 						c.moveTo(pts[i].x, pts[i].y);
 						c.lineTo(pts[j].x, pts[j].y);
@@ -309,18 +466,34 @@
 				}
 			}
 
-			// Crisp solid circles & hollow rings
+			// M3E nodes: dots, rounded rings, capsules, and mini M3E morphing shapes
 			for (const pt of pts) {
+				const color = pickTone(pal, pt.node.tone);
 				c.save();
 				c.translate(pt.x, pt.y);
-				c.beginPath();
-				c.arc(0, 0, Math.max(1, pt.r), 0, Math.PI * 2);
-				if (pt.node.ring) {
-					c.strokeStyle = pt.node.color;
+				if (pt.node.kind === "ring") {
+					c.strokeStyle = color;
 					c.lineWidth = 2.6;
+					c.beginPath();
+					c.arc(0, 0, Math.max(1.5, pt.r), 0, Math.PI * 2);
 					c.stroke();
+				} else if (pt.node.kind === "pill") {
+					c.rotate(-0.4 + p * 0.5);
+					c.fillStyle = withAlpha(color, 0.88);
+					const pw = pt.r * 2.2;
+					const ph = pt.r * 0.95;
+					c.beginPath();
+					c.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+					c.fill();
+				} else if (pt.node.kind === "m3e") {
+					c.rotate(localT * 0.7 + pt.node.morphIdx);
+					pathM3eMorph(c, pt.node.morphIdx, p, pt.r * 2.1);
+					c.fillStyle = withAlpha(color, 0.86);
+					c.fill();
 				} else {
-					c.fillStyle = pt.node.color;
+					c.fillStyle = color;
+					c.beginPath();
+					c.arc(0, 0, Math.max(1.5, pt.r * 0.85), 0, Math.PI * 2);
 					c.fill();
 				}
 				c.restore();
@@ -328,169 +501,196 @@
 		}
 
 		// =========================================================================
-		// ACT 2 (3.4–6.2s): Minimalist Dual Hourglass Triangles -> Giant Radial Pie Wipe
+		// ACT 2 (3.4–6.2s): M3E Expressive Shape Morph + Rounded Dual Triangles -> 360° Radial Wipe
 		// =========================================================================
-		function drawAct2TrianglesAndWipe(
+		function drawAct2M3eMorphAndWipe(
 			c: CanvasRenderingContext2D,
+			pal: M3eBannerPalette,
 			localT: number,
 			dur: number,
 			px: number,
 			py: number,
 		) {
 			const p = clamp01(localT / dur);
-			const dark = isDark();
 			const cx = width * 0.5 + px * 0.4;
 			const cy = height * 0.5 + py * 0.4;
 			const unit = Math.min(width, height);
 
-			// Minimalist crisp flat blue backdrop (clean breathing space contrast)
-			c.fillStyle = dark ? "#071B45" : "#1560E8";
+			// Clean M3E tonal canvas for minimalist breathing contrast
+			c.fillStyle = pal.stageMid;
 			c.fillRect(0, 0, width, height);
 
-			// Subtle minimal horizontal rule accent
+			// Subtle horizontal tonal rule
 			const lineP = easeOutExpo(clamp01(p / 0.25));
-			c.strokeStyle = "rgba(184, 222, 255, 0.28)";
-			c.lineWidth = 1.2;
+			c.strokeStyle = withAlpha(pal.primaryFixed, 0.28);
+			c.lineWidth = 1.5;
+			c.lineCap = "round";
 			c.beginPath();
 			c.moveTo(cx - width * 0.36 * lineP, cy);
 			c.lineTo(cx + width * 0.36 * lineP, cy);
 			c.stroke();
 
-			// Mirrored hourglass dual acute triangles snapping & rotating 180deg
-			const triEnter = easeOutBack(clamp01(p / 0.22));
-			const triSpin = easeInOutExpo(clamp01((p - 0.24) / 0.34)) * Math.PI;
+			// Centerpiece: Official M3E Expressive Morphing Polygon halo behind mirrored rounded triangles
+			const morphEnter = Math.max(0, m3eSpatialSpring(clamp01(p / 0.30)));
+			const morphCycle = p * 2.4;
+			const mIdx = Math.floor(morphCycle) % M3E_MORPHS.length;
+			const mFrac = easeInOutExpo(morphCycle - Math.floor(morphCycle));
+
+			c.save();
+			c.translate(cx, cy);
+			c.rotate(p * Math.PI * 0.85);
+			pathM3eMorph(c, mIdx, mFrac, unit * 0.56 * morphEnter);
+			c.fillStyle = withAlpha(pal.primaryFixedDim, 0.20);
+			c.fill();
+			c.strokeStyle = withAlpha(pal.primaryFixed, 0.58);
+			c.lineWidth = 2.2;
+			c.stroke();
+			c.restore();
+
+			// Mirrored M3E rounded-corner dual triangles snapping & spinning 180°
+			const triEnter = Math.max(0, m3eSpatialSpring(clamp01(p / 0.28)));
+			const triSpin = easeInOutExpo(clamp01((p - 0.22) / 0.36)) * Math.PI;
 			const triSplit = easeInOutExpo(clamp01((p - 0.48) / 0.26));
-			const triH = unit * 0.28 * triEnter;
-			const triW = unit * 0.22 * triEnter;
-			const gap = unit * 0.015 + triSplit * unit * 0.14;
+			const triH = unit * 0.25 * triEnter;
+			const triW = unit * 0.21 * triEnter;
+			const gap = unit * 0.02 + triSplit * unit * 0.14;
+			const cornerR = Math.max(4, unit * 0.032);
 
 			c.save();
 			c.translate(cx, cy);
 			c.rotate(triSpin);
 
-			// Top triangle pointing down
-			c.fillStyle = C.ice;
-			c.beginPath();
-			c.moveTo(0, -gap);
-			c.lineTo(-triW, -gap - triH);
-			c.lineTo(triW, -gap - triH);
-			c.closePath();
+			c.fillStyle = pal.primaryFixedDim;
+			pathRoundedPolygon(
+				c,
+				[
+					[0, -gap],
+					[-triW, -gap - triH],
+					[triW, -gap - triH],
+				],
+				cornerR,
+			);
 			c.fill();
 
-			// Bottom triangle pointing up
-			c.fillStyle = C.pureWhite;
-			c.beginPath();
-			c.moveTo(0, gap);
-			c.lineTo(-triW, gap + triH);
-			c.lineTo(triW, gap + triH);
-			c.closePath();
+			c.fillStyle = pal.highlight;
+			pathRoundedPolygon(
+				c,
+				[
+					[0, gap],
+					[-triW, gap + triH],
+					[triW, gap + triH],
+				],
+				cornerR,
+			);
 			c.fill();
-
-			// Flanking crisp geometric diamond outlines
-			const diaSize = unit * 0.36 * easeOutQuart(clamp01((p - 0.1) / 0.3));
-			c.strokeStyle = "rgba(238, 247, 255, 0.45)";
-			c.lineWidth = 2;
-			c.rotate(Math.PI / 4);
-			c.strokeRect(-diaSize / 2, -diaSize / 2, diaSize, diaSize);
 			c.restore();
 
-			// Giant 360-degree Radial Pie / Sector Wipe transition (0.64 -> 1.0)
+			// Giant 360° M3E Radial Sector Wipe into Act 3 (0.62 -> 1.0)
 			if (p > 0.62) {
 				const wipeP = easeInOutExpo(clamp01((p - 0.62) / 0.38));
 				const maxR = Math.hypot(width, height) * 0.72;
 				const startA = -Math.PI / 2;
 				const endA = startA + wipeP * Math.PI * 2;
 
-				// Leading cobalt sector sweep
 				c.save();
-				c.fillStyle = dark ? "#051438" : "#0A36A8";
+				c.fillStyle = pal.stageDeep;
 				c.beginPath();
 				c.moveTo(cx, cy);
 				c.arc(cx, cy, maxR, startA, endA);
 				c.closePath();
 				c.fill();
 
-				// Crisp ice-blue leading edge ring & rotating diamond silhouette
-				const ringR = unit * (0.28 + wipeP * 0.22);
-				c.strokeStyle = C.sky;
-				c.lineWidth = 5 * (1 - wipeP * 0.5);
+				// M3E rounded-cap leading progress arc
+				const ringR = unit * (0.30 + wipeP * 0.20);
+				c.strokeStyle = pal.primaryFixed;
+				c.lineCap = "round";
+				c.lineWidth = 6 * (1 - wipeP * 0.45);
 				c.beginPath();
 				c.arc(cx, cy, ringR, startA, endA);
-				c.stroke();
-
-				// Leading sweep ray
-				c.strokeStyle = C.pureWhite;
-				c.lineWidth = 3;
-				c.beginPath();
-				c.moveTo(cx, cy);
-				c.lineTo(cx + Math.cos(endA) * maxR, cy + Math.sin(endA) * maxR);
 				c.stroke();
 				c.restore();
 			}
 		}
 
 		// =========================================================================
-		// ACT 3 (6.2–9.6s): Thick Trim-Path Orbital Arcs (with Motion Blur Trails) + 2.5D Flipping Triangles
+		// ACT 3 (6.2–9.6s): M3E Rounded-Cap Orbital Arcs + 2.5D Rounded Triangles & Scalloped Badges
 		// =========================================================================
-		function drawAct3RingsAndTriangles(
+		function drawAct3RingsAndShapes(
 			c: CanvasRenderingContext2D,
+			pal: M3eBannerPalette,
 			localT: number,
 			dur: number,
 			px: number,
 			py: number,
 		) {
 			const p = clamp01(localT / dur);
-			const dark = isDark();
 			const cx = width * 0.5 + px * 0.5;
 			const cy = height * 0.5 + py * 0.5;
 			const unit = Math.min(width, height);
 
-			// Deep rich cobalt stage
-			const bg = c.createRadialGradient(cx, cy, unit * 0.05, cx, cy, Math.max(width, height) * 0.7);
-			bg.addColorStop(0, dark ? "#0B328E" : "#1049CC");
-			bg.addColorStop(1, dark ? "#041232" : "#072578");
+			const bg = c.createRadialGradient(cx, cy, unit * 0.05, cx, cy, Math.max(width, height) * 0.72);
+			bg.addColorStop(0, pal.stageMid);
+			bg.addColorStop(1, pal.stageDeep);
 			c.fillStyle = bg;
 			c.fillRect(0, 0, width, height);
 
-			// 2.5D Perspective-flipping acute triangles flying in space (second half of Act 3)
-			const triPhase = clamp01((p - 0.18) / 0.82);
-			if (triPhase > 0) {
-				for (const tri of FLIP_TRIS) {
-					const tp = clamp01((triPhase - tri.phase) / 0.65);
+			// 2.5D Perspective-flipping M3E rounded triangles & scalloped badges
+			const shapePhase = clamp01((p - 0.16) / 0.84);
+			if (shapePhase > 0) {
+				const pairs: [string, string][] = [
+					[pal.primaryFixed, pal.onPrimaryFixedVariant],
+					[pal.primaryFixedDim, pal.stageVoid],
+					[pal.highlight, pal.stageBright],
+				];
+				for (const sh of FLIP_SHAPES) {
+					const tp = clamp01((shapePhase - sh.phase) / 0.65);
 					if (tp <= 0) continue;
-					const scale = easeOutBack(clamp01(tp / 0.28)) * (1 - easeInExpo(clamp01((p - 0.86) / 0.14)));
+					const scale =
+						Math.max(0, m3eSpatialSpring(clamp01(tp / 0.32))) *
+						(1 - easeInExpo(clamp01((p - 0.86) / 0.14)));
 					if (scale <= 0.01) continue;
 
-					const tx = (tri.nx + tri.driftX * tp) * width + px * 0.9;
-					const ty = (tri.ny + tri.driftY * tp) * height + py * 0.9;
-					const flipCos = Math.cos(tp * Math.PI * tri.flipSpeed);
-					const sz = tri.size * (unit / 420) * scale;
+					const tx = (sh.nx + sh.driftX * tp) * width + px * 0.85;
+					const ty = (sh.ny + sh.driftY * tp) * height + py * 0.85;
+					const flipCos = Math.cos(tp * Math.PI * sh.flipSpeed);
+					const sz = sh.size * (unit / 420) * scale;
+					const pair = pairs[sh.tonePair];
 
 					c.save();
 					c.translate(tx, ty);
-					c.rotate(tri.rot0 + tp * tri.spin);
-					c.scale(1, Math.max(0.08, Math.abs(flipCos)));
-					c.fillStyle = flipCos >= 0 ? tri.colorA : tri.colorB;
-					c.globalAlpha = 0.82;
-					c.beginPath();
-					c.moveTo(0, -sz);
-					c.lineTo(sz * 0.82, sz * 0.72);
-					c.lineTo(-sz * 0.82, sz * 0.72);
-					c.closePath();
+					c.rotate(sh.rot0 + tp * sh.spin);
+					c.scale(1, Math.max(0.10, Math.abs(flipCos)));
+					c.fillStyle = flipCos >= 0 ? pair[0] : pair[1];
+					c.globalAlpha = 0.84;
+
+					if (sh.isM3eBadge) {
+						pathM3eMorph(c, sh.morphIdx, tp, sz * 1.85);
+					} else {
+						pathRoundedPolygon(
+							c,
+							[
+								[0, -sz],
+								[sz * 0.84, sz * 0.72],
+								[-sz * 0.84, sz * 0.72],
+							],
+							Math.max(3, sz * 0.24),
+						);
+					}
 					c.fill();
 					c.restore();
 				}
 			}
 
-			// Thick 3D-feel Trim-Path Orbital Arcs with multi-echo rotational motion blur
+			// Thick M3E rounded-cap orbital arcs with rotational motion-blur trails
 			const ringSpecs = [
-				{ r: unit * 0.30, w: 12, dir: 1, segs: 2, color: C.pureWhite, speed: 2.6 },
-				{ r: unit * 0.43, w: 20, dir: -1, segs: 3, color: C.azure, speed: 2.0 },
-				{ r: unit * 0.56, w: 8, dir: 1, segs: 4, color: C.ice, speed: 3.1 },
-				{ r: unit * 0.68, w: 14, dir: -1, segs: 2, color: C.sky, speed: 1.7 },
+				{ r: unit * 0.30, w: 11, dir: 1, segs: 2, color: pal.highlight, speed: 2.5 },
+				{ r: unit * 0.43, w: 18, dir: -1, segs: 3, color: pal.primaryFixedDim, speed: 1.9 },
+				{ r: unit * 0.56, w: 7, dir: 1, segs: 4, color: pal.primaryFixed, speed: 2.9 },
+				{ r: unit * 0.68, w: 13, dir: -1, segs: 2, color: pal.tertiaryFixed, speed: 1.6 },
 			];
 
-			const ringScale = easeOutExpo(clamp01(p / 0.22)) * (1 + easeInExpo(clamp01((p - 0.82) / 0.18)) * 0.6);
+			const ringScale =
+				easeOutExpo(clamp01(p / 0.22)) * (1 + easeInExpo(clamp01((p - 0.82) / 0.18)) * 0.55);
 			const ringFade = 1 - clamp01((p - 0.84) / 0.16);
 
 			for (let i = 0; i < ringSpecs.length; i++) {
@@ -498,17 +698,16 @@
 				const radius = rs.r * ringScale;
 				const spinNow = rs.dir * easeInOutExpo(p) * Math.PI * rs.speed;
 				const segStep = (Math.PI * 2) / rs.segs;
-				const sweep = segStep * (0.48 + 0.18 * Math.sin(p * Math.PI * 2 + i));
+				const sweep = segStep * (0.44 + 0.16 * Math.sin(p * Math.PI * 2 + i));
 
-				// Draw 3 rotational motion-blur ghost echoes behind the main arc
 				for (let echo = 3; echo >= 0; echo--) {
-					const echoAngle = spinNow - rs.dir * echo * 0.14;
+					const echoAngle = spinNow - rs.dir * echo * 0.13;
 					const alpha = (echo === 0 ? 0.92 : 0.16 / echo) * ringFade;
 					c.save();
 					c.translate(cx, cy);
 					c.strokeStyle = rs.color;
 					c.lineWidth = rs.w * (unit / 420);
-					c.lineCap = "butt";
+					c.lineCap = "round";
 					c.globalAlpha = alpha;
 					for (let s = 0; s < rs.segs; s++) {
 						const a0 = echoAngle + s * segStep;
@@ -520,21 +719,22 @@
 				}
 			}
 
-			// Snappy horizontal shutter cut into Act 4 midnight blue (0.86 -> 1.0)
+			// Horizontal shutter transition into Act 4 deep tonal void
 			if (p > 0.86) {
 				const cutP = easeInOutExpo((p - 0.86) / 0.14);
-				c.fillStyle = C.midnight;
-				const hHalf = (height * 0.5) * cutP;
+				c.fillStyle = pal.stageVoid;
+				const hHalf = height * 0.5 * cutP;
 				c.fillRect(0, 0, width, hHalf);
 				c.fillRect(0, height - hHalf, width, hHalf);
 			}
 		}
 
 		// =========================================================================
-		// ACT 4 (9.6–12.6s): Deep Midnight-Blue Minimalist Tension (Laser Crosshairs & Racing Polyline)
+		// ACT 4 (9.6–12.6s): Deep Tonal Tension (M3E Wavy Track + Racing Polyline + Morphing Core)
 		// =========================================================================
 		function drawAct4Tension(
 			c: CanvasRenderingContext2D,
+			pal: M3eBannerPalette,
 			localT: number,
 			dur: number,
 			px: number,
@@ -545,42 +745,56 @@
 			const cy = height * 0.5 + py * 0.25;
 			const unit = Math.min(width, height);
 
-			// Stark deep midnight-blue void for high contrast tension
-			c.fillStyle = C.midnight;
+			c.fillStyle = pal.stageVoid;
 			c.fillRect(0, 0, width, height);
 
-			// Subtle central aura pulsing faster as climax approaches
-			const pulse = 0.22 + 0.18 * Math.sin(p * Math.PI * 6) + p * 0.25;
-			const glow = c.createRadialGradient(cx, cy, 4, cx, cy, unit * (0.35 + p * 0.25));
-			glow.addColorStop(0, `rgba(46, 139, 255, ${pulse.toFixed(3)})`);
-			glow.addColorStop(1, "rgba(3, 11, 31, 0)");
+			// Pulsing tonal glow
+			const pulse = 0.22 + 0.16 * Math.sin(p * Math.PI * 6) + p * 0.22;
+			const glow = c.createRadialGradient(cx, cy, 4, cx, cy, unit * (0.36 + p * 0.24));
+			glow.addColorStop(0, withAlpha(pal.primaryFixedDim, pulse));
+			glow.addColorStop(1, withAlpha(pal.stageVoid, 0));
 			c.fillStyle = glow;
 			c.fillRect(0, 0, width, height);
 
-			// Ultra-thin glowing intersecting laser lines
+			// M3E Signature Wavy Horizontal Track sweeping smoothly across center
+			const waveSpan = easeOutQuart(clamp01(p / 0.40));
+			const halfW = width * 0.44 * waveSpan;
+			const waveAmp = Math.max(4, unit * 0.022);
+			c.save();
+			c.strokeStyle = withAlpha(pal.primaryFixedDim, 0.72);
+			c.shadowColor = pal.primary;
+			c.shadowBlur = 10;
+			c.lineWidth = 2.4;
+			c.lineCap = "round";
+			c.beginPath();
+			const step = 10;
+			for (let x = cx - halfW; x <= cx + halfW; x += step) {
+				const env = Math.sin(((x - (cx - halfW)) / Math.max(1, halfW * 2)) * Math.PI);
+				const y = cy + Math.sin(x * 0.045 - localT * 7.5) * waveAmp * env;
+				if (x === cx - halfW) c.moveTo(x, y);
+				else c.lineTo(x, y);
+			}
+			c.stroke();
+			c.restore();
+
+			// Fine diagonal cross-lasers
 			const laserP = easeOutQuart(clamp01(p / 0.35));
 			c.save();
-			c.strokeStyle = C.sky;
-			c.shadowColor = C.electric;
-			c.shadowBlur = 12;
-			c.lineWidth = 1.4;
-			c.globalAlpha = 0.85;
-
-			// Diagonal & orthogonal thin lasers slicing through center
-			const angles = [0, Math.PI / 2, Math.PI / 5, -Math.PI / 5];
-			const maxLen = Math.max(width, height) * 0.65 * laserP;
-			for (let i = 0; i < angles.length; i++) {
-				const a = angles[i] + p * (i % 2 === 0 ? 0.08 : -0.12);
+			c.strokeStyle = withAlpha(pal.primaryFixed, 0.45);
+			c.lineWidth = 1.2;
+			const maxLen = Math.max(width, height) * 0.58 * laserP;
+			for (const a of [Math.PI / 5, -Math.PI / 5]) {
+				const ang = a + p * 0.08 * Math.sign(a);
 				c.beginPath();
-				c.moveTo(cx - Math.cos(a) * maxLen, cy - Math.sin(a) * maxLen);
-				c.lineTo(cx + Math.cos(a) * maxLen, cy + Math.sin(a) * maxLen);
+				c.moveTo(cx - Math.cos(ang) * maxLen, cy - Math.sin(ang) * maxLen);
+				c.lineTo(cx + Math.cos(ang) * maxLen, cy + Math.sin(ang) * maxLen);
 				c.stroke();
 			}
 			c.restore();
 
-			// Racing glowing polyline path (Trim Paths head & tail)
-			const headP = easeInOutExpo(clamp01((p - 0.12) / 0.68));
-			const tailP = easeInOutExpo(clamp01((p - 0.32) / 0.62));
+			// Racing glowing rounded-join polyline path (Trim Paths)
+			const headP = easeInOutExpo(clamp01((p - 0.10) / 0.68));
+			const tailP = easeInOutExpo(clamp01((p - 0.30) / 0.62));
 			if (headP > tailP + 0.005) {
 				const pts = POLYLINE_POINTS.map(([nx, ny]) => [nx * width + px * 0.5, ny * height + py * 0.5]);
 				const segLens: number[] = [];
@@ -594,9 +808,9 @@
 				const dEnd = headP * totalLen;
 
 				c.save();
-				c.strokeStyle = C.ice;
-				c.shadowColor = C.azure;
-				c.shadowBlur = 16;
+				c.strokeStyle = pal.highlight;
+				c.shadowColor = pal.primaryFixedDim;
+				c.shadowBlur = 14;
 				c.lineWidth = 3.2;
 				c.lineCap = "round";
 				c.lineJoin = "round";
@@ -627,94 +841,96 @@
 				c.restore();
 			}
 
-			// Charging center core ring shrinking & intensifying right before climax
-			const chargeP = clamp01((p - 0.55) / 0.45);
+			// Charging M3E Morph Core shrinking & tightening right before climax burst
+			const chargeP = clamp01((p - 0.50) / 0.50);
 			if (chargeP > 0) {
-				const coreR = unit * (0.28 * (1 - easeInExpo(chargeP)) + 0.04);
+				const coreSize = unit * (0.42 * (1 - easeInExpo(chargeP)) + 0.08);
 				c.save();
 				c.translate(cx, cy);
-				c.strokeStyle = C.pureWhite;
-				c.shadowColor = C.azure;
-				c.shadowBlur = 20;
-				c.lineWidth = 2 + chargeP * 4;
-				c.beginPath();
-				c.arc(0, 0, coreR, 0, Math.PI * 2);
+				c.rotate(chargeP * Math.PI * 1.5);
+				pathM3eMorph(c, 2, chargeP, coreSize);
+				c.strokeStyle = pal.highlight;
+				c.shadowColor = pal.primaryFixedDim;
+				c.shadowBlur = 18;
+				c.lineWidth = 2.2 + chargeP * 3.5;
 				c.stroke();
 				c.restore();
 			}
 		}
 
 		// =========================================================================
-		// ACT 5 (12.6–16.0s): Climax Radial Flash Burst + High-Velocity Geometric Shards -> Iris Wipe to Act 1
+		// ACT 5 (12.6–16.0s): M3E Expressive Climax Burst + Iris Wipe back to Act 1
 		// =========================================================================
 		function drawAct5ClimaxBurst(
 			c: CanvasRenderingContext2D,
+			pal: M3eBannerPalette,
 			localT: number,
 			dur: number,
 			px: number,
 			py: number,
 		) {
 			const p = clamp01(localT / dur);
-			const dark = isDark();
 			const cx = width * 0.5 + px * 0.4;
 			const cy = height * 0.5 + py * 0.4;
 			const unit = Math.min(width, height);
 			const maxSpan = Math.max(width, height);
 
-			// Electric pure-blue climax backdrop
 			const bg = c.createRadialGradient(cx, cy, unit * 0.04, cx, cy, maxSpan * 0.72);
-			bg.addColorStop(0, dark ? "#1460F5" : "#2E8BFF");
-			bg.addColorStop(0.55, dark ? "#08297A" : "#0F4ED8");
-			bg.addColorStop(1, dark ? "#030D28" : "#072570");
+			bg.addColorStop(0, pal.stageBright);
+			bg.addColorStop(0.55, pal.stageMid);
+			bg.addColorStop(1, pal.stageDeep);
 			c.fillStyle = bg;
 			c.fillRect(0, 0, width, height);
 
-			// Climax white-blue impact flash (0.0 -> 0.14)
-			if (p < 0.16) {
-				const flashAlpha = (1 - easeOutQuart(p / 0.16)) * 0.78;
-				c.fillStyle = `rgba(230, 245, 255, ${flashAlpha.toFixed(3)})`;
+			// Crisp tonal impact flash
+			if (p < 0.15) {
+				const flashAlpha = (1 - easeOutQuart(p / 0.15)) * 0.72;
+				c.fillStyle = withAlpha(pal.primaryFixed, flashAlpha);
 				c.fillRect(0, 0, width, height);
 			}
 
-			// Expanding double shockwave rings
-			const waveP = easeOutExpo(clamp01(p / 0.65));
-			for (let rIdx = 0; rIdx < 2; rIdx++) {
-				const rr = unit * (0.08 + waveP * (0.68 + rIdx * 0.24));
-				const rw = (1 - waveP) * (rIdx === 0 ? 14 : 4);
-				if (rw > 0.3) {
-					c.save();
-					c.translate(cx, cy);
-					c.strokeStyle = rIdx === 0 ? C.pureWhite : C.ice;
-					c.globalAlpha = (1 - waveP) * 0.85;
-					c.lineWidth = rw;
-					c.beginPath();
-					c.arc(0, 0, rr, 0, Math.PI * 2);
-					c.stroke();
-					c.restore();
-				}
+			// Expanding M3E morphing shockwave + smooth outer ring
+			const waveP = easeOutExpo(clamp01(p / 0.68));
+			if (waveP < 0.98) {
+				c.save();
+				c.translate(cx, cy);
+				c.rotate(waveP * 0.9);
+				pathM3eMorph(c, 0, waveP, unit * (0.18 + waveP * 1.25));
+				c.strokeStyle = pal.highlight;
+				c.globalAlpha = (1 - waveP) * 0.75;
+				c.lineWidth = Math.max(1, (1 - waveP) * 11);
+				c.stroke();
+
+				c.strokeStyle = pal.primaryFixed;
+				c.globalAlpha = (1 - waveP) * 0.55;
+				c.lineWidth = Math.max(1, (1 - waveP) * 4);
+				c.beginPath();
+				c.arc(0, 0, unit * (0.10 + waveP * 0.85), 0, Math.PI * 2);
+				c.stroke();
+				c.restore();
 			}
 
-			// High-velocity radial geometric shards + radial motion-blur streaks
+			// High-velocity M3E rounded geometric shards + radial motion-blur trails
 			for (const sh of BURST_SHARDS) {
 				const sp = clamp01((p - sh.delay) / 0.78);
 				if (sp <= 0) continue;
 				const travel = easeOutExpo(sp);
-				const dist = maxSpan * 0.58 * sh.dist * travel;
+				const dist = maxSpan * 0.56 * sh.dist * travel;
 				const sx = cx + Math.cos(sh.angle) * dist;
 				const sy = cy + Math.sin(sh.angle) * dist;
 				const fade = 1 - clamp01((p - 0.72) / 0.24);
-				const sz = sh.size * (unit / 420) * (0.4 + 0.6 * (1 - sp * 0.35));
+				const sz = sh.size * (unit / 420) * (0.45 + 0.55 * (1 - sp * 0.35));
+				const color = pickTone(pal, sh.tone);
 
-				// Radial motion-blur streak behind fast-moving shard
 				const speedFactor = Math.max(0, 1 - sp * 1.45);
 				if (speedFactor > 0.02) {
-					const tailDist = Math.max(0, dist - speedFactor * unit * 0.26);
+					const tailDist = Math.max(0, dist - speedFactor * unit * 0.24);
 					const tx = cx + Math.cos(sh.angle) * tailDist;
 					const ty = cy + Math.sin(sh.angle) * tailDist;
 					c.save();
-					c.strokeStyle = sh.color;
-					c.globalAlpha = speedFactor * 0.45 * fade;
-					c.lineWidth = Math.max(1.5, sz * 0.32);
+					c.strokeStyle = color;
+					c.globalAlpha = speedFactor * 0.42 * fade;
+					c.lineWidth = Math.max(1.6, sz * 0.32);
 					c.lineCap = "round";
 					c.beginPath();
 					c.moveTo(tx, ty);
@@ -727,31 +943,31 @@
 				c.translate(sx, sy);
 				c.rotate(sh.angle + sp * sh.spin);
 				c.globalAlpha = 0.9 * fade;
+				c.fillStyle = color;
 
-				if (sh.kind === "tri") {
-					c.fillStyle = sh.color;
-					c.beginPath();
-					c.moveTo(sz, 0);
-					c.lineTo(-sz * 0.7, sz * 0.65);
-					c.lineTo(-sz * 0.7, -sz * 0.65);
-					c.closePath();
+				if (sh.kind === "rtri") {
+					pathRoundedPolygon(
+						c,
+						[
+							[sz, 0],
+							[-sz * 0.7, sz * 0.68],
+							[-sz * 0.7, -sz * 0.68],
+						],
+						Math.max(2, sz * 0.26),
+					);
 					c.fill();
-				} else if (sh.kind === "diamond") {
-					c.fillStyle = sh.color;
-					c.fillRect(-sz * 0.55, -sz * 0.55, sz * 1.1, sz * 1.1);
-				} else if (sh.kind === "bar") {
-					c.fillStyle = sh.color;
+				} else if (sh.kind === "squircle") {
 					c.beginPath();
-					c.roundRect(-sz * 1.1, -sz * 0.24, sz * 2.2, sz * 0.48, sz * 0.24);
+					c.roundRect(-sz * 0.58, -sz * 0.58, sz * 1.16, sz * 1.16, sz * 0.36);
 					c.fill();
-				} else if (sh.kind === "ring") {
-					c.strokeStyle = sh.color;
-					c.lineWidth = 2.2;
+				} else if (sh.kind === "pill") {
 					c.beginPath();
-					c.arc(0, 0, sz * 0.65, 0, Math.PI * 2);
-					c.stroke();
+					c.roundRect(-sz * 1.1, -sz * 0.32, sz * 2.2, sz * 0.64, sz * 0.32);
+					c.fill();
+				} else if (sh.kind === "m3e") {
+					pathM3eMorph(c, sh.morphIdx, sp, sz * 1.65);
+					c.fill();
 				} else {
-					c.fillStyle = sh.color;
 					c.beginPath();
 					c.arc(0, 0, sz * 0.48, 0, Math.PI * 2);
 					c.fill();
@@ -759,13 +975,14 @@
 				c.restore();
 			}
 
-			// Circular iris wipe back into Act 1's pure-blue stage (0.80 -> 1.0)
+			// Seamless circular iris wipe back to Act 1
 			if (p > 0.80) {
 				const irisP = easeInOutExpo((p - 0.80) / 0.20);
 				const irisR = Math.hypot(width, height) * 0.65 * irisP;
 				const nextBg = c.createLinearGradient(0, 0, width, height);
-				nextBg.addColorStop(0, dark ? "#07266E" : "#0D4CE0");
-				nextBg.addColorStop(1, dark ? "#0E48C9" : "#227BFF");
+				nextBg.addColorStop(0, pal.stageDeep);
+				nextBg.addColorStop(0.55, pal.stageMid);
+				nextBg.addColorStop(1, pal.stageBright);
 
 				c.save();
 				c.fillStyle = nextBg;
@@ -773,7 +990,7 @@
 				c.arc(cx, cy, irisR, 0, Math.PI * 2);
 				c.fill();
 
-				c.strokeStyle = C.ice;
+				c.strokeStyle = pal.primaryFixed;
 				c.lineWidth = 4 * (1 - irisP * 0.6);
 				c.beginPath();
 				c.arc(cx, cy, irisR, 0, Math.PI * 2);
@@ -789,15 +1006,15 @@
 			const py = pointerY * 10;
 
 			if (t < 3.4) {
-				drawAct1Plexus(ctx, t, 3.4, px, py);
+				drawAct1Plexus(ctx, palette, t, 3.4, px, py);
 			} else if (t < 6.2) {
-				drawAct2TrianglesAndWipe(ctx, t - 3.4, 2.8, px, py);
+				drawAct2M3eMorphAndWipe(ctx, palette, t - 3.4, 2.8, px, py);
 			} else if (t < 9.6) {
-				drawAct3RingsAndTriangles(ctx, t - 6.2, 3.4, px, py);
+				drawAct3RingsAndShapes(ctx, palette, t - 6.2, 3.4, px, py);
 			} else if (t < 12.6) {
-				drawAct4Tension(ctx, t - 9.6, 3.0, px, py);
+				drawAct4Tension(ctx, palette, t - 9.6, 3.0, px, py);
 			} else {
-				drawAct5ClimaxBurst(ctx, t - 12.6, 3.4, px, py);
+				drawAct5ClimaxBurst(ctx, palette, t - 12.6, 3.4, px, py);
 			}
 		}
 
@@ -855,6 +1072,15 @@
 			pointerTargetY = 0;
 		};
 
+		const onThemeUpdate = () => {
+			// Defer 1 frame so Shirone's HCT engine finishes writing --mc-* tokens to :root
+			window.requestAnimationFrame(() => {
+				refreshPalette();
+				renderFrame(elapsed);
+				syncLoop();
+			});
+		};
+
 		const resizeObserver = new ResizeObserver(() => resize());
 		resizeObserver.observe(stage);
 
@@ -867,30 +1093,25 @@
 		);
 		intersectionObserver.observe(stage);
 
-		const themeObserver = new MutationObserver(() => {
-			renderFrame(elapsed);
-			syncLoop();
-		});
+		// Watch both `class` (dark/light/motion-reduced) and `style` (live --mc-* HCT hue/style edits)
+		const themeObserver = new MutationObserver(() => onThemeUpdate());
 		themeObserver.observe(document.documentElement, {
 			attributes: true,
-			attributeFilter: ["class"],
+			attributeFilter: ["class", "style"],
 		});
 
 		const onVisibility = () => syncLoop();
-		const onThemeEvent = () => {
-			renderFrame(elapsed);
-			syncLoop();
-		};
 		const reducedMotionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
 		const onReducedMotion = () => syncLoop();
 
 		stage.addEventListener("pointermove", onPointerMove, { passive: true });
 		stage.addEventListener("pointerleave", onPointerLeave, { passive: true });
 		document.addEventListener("visibilitychange", onVisibility);
-		window.addEventListener(THEME_CHANGE_EVENT, onThemeEvent);
+		window.addEventListener(THEME_CHANGE_EVENT, onThemeUpdate);
 		window.addEventListener(WALLPAPER_MODE_CHANGE_EVENT, resize);
 		reducedMotionMq.addEventListener("change", onReducedMotion);
 
+		refreshPalette();
 		resize();
 		syncLoop();
 
@@ -903,7 +1124,7 @@
 			stage.removeEventListener("pointermove", onPointerMove);
 			stage.removeEventListener("pointerleave", onPointerLeave);
 			document.removeEventListener("visibilitychange", onVisibility);
-			window.removeEventListener(THEME_CHANGE_EVENT, onThemeEvent);
+			window.removeEventListener(THEME_CHANGE_EVENT, onThemeUpdate);
 			window.removeEventListener(WALLPAPER_MODE_CHANGE_EVENT, resize);
 			reducedMotionMq.removeEventListener("change", onReducedMotion);
 		};
@@ -919,7 +1140,7 @@
 		width: 100%
 		height: 100%
 		overflow: hidden
-		background: #061942
+		background: var(--mc-on-primary-fixed, #001A41)
 
 	.banner-mg-canvas
 		display: block
