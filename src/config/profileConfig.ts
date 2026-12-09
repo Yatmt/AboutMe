@@ -6,9 +6,9 @@ import { withUserConfig } from "../utils/config-overlay.ts";
  * 类型见 src/types/config.ts。
  */
 export const profileConfig: ProfileConfig = withUserConfig("profile", {
-	avatar: "/toux.jpg",
+	avatar: "/toux.gif",
 	name: "Yatmt",
-	bio: "写点代码，记点日常，折腾一切有意思的东西。",
+	bio: "?!这么强!?",
 	links: [
 		{
 			name: "GitHub",
