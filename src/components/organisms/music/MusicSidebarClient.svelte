@@ -669,8 +669,10 @@ function setVolume(event: Event): void {
 	}
 
 	.music-player__lyric-line small {
-		font-size: 0.7rem;
-		opacity: 0.85;
+		font-size: 0.72rem;
+		font-weight: 500;
+		line-height: 1.3;
+		opacity: 0.78;
 	}
 
 	.music-player__lyric-line--active {

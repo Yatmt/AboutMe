@@ -70,13 +70,39 @@ export function parseLrc(raw: string): LyricLine[] {
 		}
 	}
 
+	const hasHan = (s: string) => /[\u4e00-\u9fff]/.test(s);
+	const hasKana = (s: string) => /[\u3040-\u30ff]/.test(s);
+	const isLikelyZh = (s: string) => hasHan(s) && !hasKana(s);
+	const inlineBilingualRe = /^(.+?)\s*[（(]([^()（）]*[\u4e00-\u9fff][^()（）]*)[)）]$/;
+
 	return [...byTime.entries()]
 		.sort((a, b) => a[0] - b[0])
-		.map(([time, parts]) => ({
-			time,
-			text: parts[0],
-			translation: parts.length > 1 ? parts.slice(1).join(" / ") : undefined,
-		}));
+		.map(([time, parts]) => {
+			if (parts.length === 1) {
+				const m = parts[0].match(inlineBilingualRe);
+				if (m) {
+					const orig = m[1].trim();
+					const zh = m[2].trim();
+					if (orig && zh && !isLikelyZh(orig)) {
+						return { time, text: zh, translation: orig };
+					}
+				}
+				return { time, text: parts[0], translation: undefined };
+			}
+
+			// Same-timestamp multi-line bilingual lyrics: put Chinese on top, original below
+			const zhIdx = parts.findIndex((p) => isLikelyZh(p));
+			if (zhIdx > 0) {
+				const zh = parts[zhIdx];
+				const rest = parts.filter((_, i) => i !== zhIdx).join(" / ");
+				return { time, text: zh, translation: rest || undefined };
+			}
+			return {
+				time,
+				text: parts[0],
+				translation: parts.slice(1).join(" / "),
+			};
+		});
 }
 
 const lyricsCache = new Map<string, LyricLine[]>();
