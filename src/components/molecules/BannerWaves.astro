@@ -51,6 +51,16 @@ const waveB = buildWavePath({
 <div class="banner-waves" aria-hidden="true">
 	<svg viewBox="0 0 240 42" preserveAspectRatio="none" focusable="false">
 		<defs>
+			<linearGradient id="shirone-banner-wave-grad-back" x1="0" y1="4" x2="0" y2="38" gradientUnits="userSpaceOnUse">
+				<stop offset="0%" style="stop-color: var(--banner-wave-tint-back)" />
+				<stop offset="60%" style="stop-color: var(--banner-wave-tint-back-mid)" />
+				<stop offset="100%" style="stop-color: var(--page-bg)" />
+			</linearGradient>
+			<linearGradient id="shirone-banner-wave-grad-near" x1="0" y1="8" x2="0" y2="27" gradientUnits="userSpaceOnUse">
+				<stop offset="0%" style="stop-color: var(--banner-wave-tint-near)" />
+				<stop offset="55%" style="stop-color: var(--banner-wave-tint-near-mid)" />
+				<stop offset="100%" style="stop-color: var(--page-bg)" />
+			</linearGradient>
 			<path id="shirone-banner-wave-a" d={waveA} />
 			<path id="shirone-banner-wave-b" d={waveB} />
 		</defs>
@@ -65,6 +75,10 @@ const waveB = buildWavePath({
 
 <style lang="stylus">
 .banner-waves
+	--banner-wave-tint-back: unquote("color-mix(in oklab, var(--primary) 24%, var(--page-bg))")
+	--banner-wave-tint-back-mid: unquote("color-mix(in oklab, var(--primary) 10%, var(--page-bg))")
+	--banner-wave-tint-near: unquote("color-mix(in oklab, var(--primary) 11%, var(--page-bg))")
+	--banner-wave-tint-near-mid: unquote("color-mix(in oklab, var(--primary) 4%, var(--page-bg))")
 	position: absolute
 	z-index: 3
 	inset: auto 0 0
@@ -83,7 +97,7 @@ const waveB = buildWavePath({
 	&__layer
 		--banner-wave-period: -53.333333%
 		--banner-wave-scale-y: 1
-		fill: currentColor
+		fill: url(#shirone-banner-wave-grad-back)
 		transform-box: view-box
 		transform-origin: 50% 100%
 		transform: translate3d(var(--banner-wave-start), var(--banner-wave-y), 0) scaleY(var(--banner-wave-scale-y))
@@ -95,28 +109,35 @@ const waveB = buildWavePath({
 			--banner-wave-start: var(--banner-wave-period)
 			--banner-wave-end: 0px
 			--banner-wave-y: 0px
-			opacity: 0.25
+			opacity: 0.28
 			animation-duration: var(--m3e-duration-ambient-short)
 
 		&--far
 			--banner-wave-start: 0px
 			--banner-wave-end: var(--banner-wave-period)
 			--banner-wave-y: var(--m3e-space-1)
-			opacity: 0.48
+			opacity: 0.5
 			animation-duration: var(--m3e-duration-ambient-medium)
 
 		&--middle
 			--banner-wave-start: var(--banner-wave-period)
 			--banner-wave-end: 0px
 			--banner-wave-y: var(--m3e-space-2)
-			opacity: 0.72
+			opacity: 0.74
 			animation-duration: var(--m3e-duration-ambient-long)
 
 		&--near
 			--banner-wave-start: 0px
 			--banner-wave-end: var(--banner-wave-period)
 			--banner-wave-y: var(--m3e-space-3)
+			fill: url(#shirone-banner-wave-grad-near)
 			animation-duration: var(--m3e-duration-ambient-extra-long)
+
+:global(html.dark) .banner-waves
+	--banner-wave-tint-back: unquote("color-mix(in oklab, var(--primary) 28%, var(--page-bg))")
+	--banner-wave-tint-back-mid: unquote("color-mix(in oklab, var(--primary) 12%, var(--page-bg))")
+	--banner-wave-tint-near: unquote("color-mix(in oklab, var(--primary) 13%, var(--page-bg))")
+	--banner-wave-tint-near-mid: unquote("color-mix(in oklab, var(--primary) 5%, var(--page-bg))")
 
 @keyframes banner-wave-flow
 	to
@@ -130,10 +151,10 @@ const waveB = buildWavePath({
 			--banner-wave-scale-y: 0.72
 
 			&--haze
-				opacity: 0.18
+				opacity: 0.2
 
 			&--far
-				opacity: 0.36
+				opacity: 0.38
 
 @media (min-width: 480px) and (max-width: 767.98px)
 	.banner-waves
@@ -143,10 +164,10 @@ const waveB = buildWavePath({
 			--banner-wave-scale-y: 0.72
 
 			&--haze
-				opacity: 0.18
+				opacity: 0.2
 
 			&--far
-				opacity: 0.36
+				opacity: 0.38
 
 @media (min-width: 768px)
 	.banner-waves
