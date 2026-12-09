@@ -44,7 +44,7 @@ import { withUserConfig } from "../utils/config-overlay.ts";
  *    - 特点：首屏立即可播本地音乐，后台无感拉取远端歌单并在就绪后无缝扩容；
  *            若遇断网或云端接口故障，自动静默降级为本地曲目播放，绝不报红破版。
  *    - 示例：
- *      provider: "mixed",
+ *      provider: "meting",
  *      meting: { server: "netease", type: "playlist", id: "14164869977" }
  * ─────────────────────────────────────────────────────────────────────────────
  */

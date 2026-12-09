@@ -1,21 +1,18 @@
 import type { AnnouncementConfig } from "@/types/announcementConfig";
 import { withUserConfig } from "../utils/config-overlay.ts";
 
-/**
- * 公告栏配置
- * 组件显示由 sidebarConfig 统一控制
- */
 export const announcementConfig: AnnouncementConfig = withUserConfig(
 	"announcement",
 	{
-		title: "",
-		content: "欢迎来到 Yatmt 的个人博客。",
+		title: "店内告示",
+		content:
+			"欢迎光临刘诗琪餐厅！这里存放着 Yatmt 的开发项目、维基折腾笔记与日常碎片，欢迎去项目墙和罗盘逛逛。",
 		closable: true,
 		link: {
 			enable: true,
-			text: "GitHub",
-			url: "https://github.com/Yatmt",
-			external: true,
+			text: "去看看项目墙",
+			url: "/projects/",
+			external: false,
 		},
 	},
 );

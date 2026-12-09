@@ -1,8 +1,16 @@
 # 关于我
 
-你好，我是 **Yatmt**。
+Ciallo～(∠・ω< )⌒☆ 我是 **Yatmt**。
 
-这里是我用来记录开发笔记、折腾记录与日常想法的个人博客。
+欢迎来到我的个人博客与作品存放处——平时主要在写代码、折腾 Material 3 Expressive 界面、维护游戏中文维基，偶尔也做点字体工程、视频剪辑和整活动效。
+
+## 我在折腾的东西
+
+- **应用与工具**：维护跨平台归档工具 [LoArchive](https://github.com/Yatmt/LoArchive)（Python + Vue + Tauri + `@m3e/web`），以及自建的 [DOORS 翻译平台](https://translate.yatmt.site)。
+- **维基与社区**：负责 [DOORS 中文维基](https://zh.doorsgame.wiki) 的站务与 Citizen 皮肤定制，同时也在灰机 Wiki 折腾《The Broken Script》中文资料站。
+- **字体与创作**：开发了开源 DOORS 风格中文字体 [中维圆方](https://doorswiki.github.io/font)（[GitHub](https://github.com/doorswiki/font)），平时也会用 DaVinci Resolve 和 GIMP 做点 PV 与视觉整活。
+
+完整作品与传送门可以在顶栏的 [项目](/projects/) 和 [罗盘](/compass/) 页面查看。
 
 ## 联系与链接
 

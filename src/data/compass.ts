@@ -1,118 +1,119 @@
-/**
- * 站点罗盘数据（本地数据源）。
- * 用途：src/pages/compass.astro → organisms/CompassSection → molecules/CompassTile。
- * 添加站点：往对应 Shelf.entries 追加一项；数组顺序即展示顺序。
- * - icon：Iconify 名（material-symbols:xxx）或图片 URL（http(s)/绝对路径）；
- *   省略时瓷砖显示 label 首字母 tonal 块（不自动抓取 favicon）。
- * - image：用户自定义图片 URL（http(s)/绝对路径），优先于 icon 渲染；
- *   加载失败自动降级为首字母块。
- */
-
-/** 单条站点记录 */
 export interface CompassEntry {
-	/** 站点名（瓷砖标题） */
 	label: string;
-	/** 外链地址 */
 	href: string;
-	/** 一句话说明（瓷砖副行；省略则显示域名） */
 	note?: string;
-	/** 图标：Iconify 名或图片 URL；省略 = 首字母兜底 */
 	icon?: string;
-	/** 用户自定义图片（http(s)/绝对路径）：优先于 icon 渲染；省略则走 icon/首字母 */
 	image?: string;
 }
 
-/** 分组（Shelf = 罗盘上的收纳格） */
 export interface CompassShelf {
-	/** 锚点 id（字母数字，作分组定位与跳转） */
 	key: string;
-	/** 分组名 */
 	name: string;
-	/** 分组图标（Iconify 名，SectionTitle 行首） */
 	icon?: string;
-	/** 分组副文案（标题下弱文本，可选） */
 	blurb?: string;
 	entries: CompassEntry[];
 }
 
 export const compassData: CompassShelf[] = [
 	{
-		key: "dev",
-		name: "Development",
-		icon: "material-symbols:code-rounded",
-		blurb: "Sites I keep open while writing code",
+		key: "sites",
+		name: "自建站点与项目",
+		icon: "material-symbols:rocket-launch-outline-rounded",
+		blurb: "我平时在维护的维基、工具与开源项目",
+		entries: [
+			{
+				label: "DOORS 中文维基",
+				href: "https://zh.doorsgame.wiki",
+				note: "Roblox《DOORS》中文百科",
+				icon: "material-symbols:door-front-outline-rounded",
+			},
+			{
+				label: "中维圆方字体预览",
+				href: "https://doorswiki.github.io/font",
+				note: "开源 DOORS 风格中文字体在线试打",
+				icon: "material-symbols:font-download-outline-rounded",
+			},
+			{
+				label: "DOORS 翻译平台",
+				href: "https://translate.yatmt.site",
+				note: "维基词条与趣闻协作翻译站",
+				icon: "material-symbols:translate-rounded",
+			},
+			{
+				label: "LoArchive",
+				href: "https://github.com/Yatmt/LoArchive",
+				note: "Python + Vue + Tauri + M3E 归档工具",
+				icon: "material-symbols:inventory-2-outline-rounded",
+			},
+			{
+				label: "中维圆方仓库",
+				href: "https://github.com/doorswiki/font",
+				note: "字体源码与构建脚本",
+				icon: "fa7-brands:github",
+			},
+		],
+	},
+	{
+		key: "social",
+		name: "社交与频道",
+		icon: "material-symbols:alternate-email-rounded",
+		blurb: "在其他平台找到 Yatmt",
 		entries: [
 			{
 				label: "GitHub",
-				href: "https://github.com",
-				note: "Code hosting & collaboration",
+				href: "https://github.com/Yatmt",
+				note: "@Yatmt 开源代码与项目",
 				icon: "fa7-brands:github",
 			},
 			{
-				label: "MDN",
-				href: "https://developer.mozilla.org",
-				note: "Authoritative web docs",
-				icon: "material-symbols:menu-book-rounded",
+				label: "Bilibili",
+				href: "https://space.bilibili.com/517013017",
+				note: "视频、PV 与日常整活",
+				icon: "fa7-brands:bilibili",
 			},
 			{
-				label: "Stack Overflow",
-				href: "https://stackoverflow.com",
-				note: "Q&A and debugging",
+				label: "YouTube",
+				href: "https://www.youtube.com/yatmt",
+				note: "视频归档与频道",
+				icon: "fa7-brands:youtube",
+			},
+			{
+				label: "X (Twitter)",
+				href: "https://x.com/yar_1991_0628",
+				note: "@yar_1991_0628",
+				icon: "fa7-brands:x-twitter",
 			},
 		],
 	},
 	{
-		key: "design",
-		name: "Design",
-		icon: "material-symbols:palette-outline-rounded",
-		blurb: "Colors, icons and inspiration",
+		key: "dev",
+		name: "常用开发与设计参考",
+		icon: "material-symbols:code-rounded",
+		blurb: "写代码、做主题和调动效时常开的工具",
 		entries: [
+			{
+				label: "Material Design 3",
+				href: "https://m3.material.io",
+				note: "M3 / M3E 设计规范与色彩系统",
+				icon: "material-symbols:palette-outline-rounded",
+			},
 			{
 				label: "Iconify",
 				href: "https://icon-sets.iconify.design",
-				note: "Searchable open-source icon sets",
+				note: "开源矢量图标检索",
+				icon: "material-symbols:star-outline-rounded",
 			},
 			{
-				label: "Material Symbols",
-				href: "https://fonts.google.com/icons",
-				note: "Official M3 icon set",
-				icon: "material-symbols:star-rounded",
+				label: "MDN Web Docs",
+				href: "https://developer.mozilla.org",
+				note: "Web 标准权威文档",
+				icon: "material-symbols:menu-book-rounded",
 			},
 			{
-				label: "Excalidraw",
-				href: "https://excalidraw.com",
-				note: "Hand-drawn whiteboard collaboration",
-			},
-		],
-	},
-	{
-		key: "tools",
-		name: "Tools",
-		icon: "material-symbols:build-outline-rounded",
-		entries: [
-			{
-				label: "Squoosh",
-				href: "https://squoosh.app",
-				note: "Image compression & conversion",
-			},
-			{
-				label: "Regex101",
-				href: "https://regex101.com",
-				note: "Regex testing & debugging",
-			},
-		],
-	},
-	{
-		key: "reads",
-		name: "Reading",
-		icon: "material-symbols:auto-stories-outline-rounded",
-		entries: [
-			{ label: "Hacker News", href: "https://news.ycombinator.com" },
-			{ label: "V2EX", href: "https://www.v2ex.com" },
-			{
-				label: "Solidot",
-				href: "https://www.solidot.org",
-				note: "Tech and culture news",
+				label: "Astro Docs",
+				href: "https://docs.astro.build",
+				note: "本站底层框架文档",
+				icon: "simple-icons:astro",
 			},
 		],
 	},
