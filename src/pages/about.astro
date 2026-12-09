@@ -4,50 +4,33 @@ import { site } from '@/data/site'
 ---
 
 <BaseLayout title="关于" description={`关于 ${site.name}。`}>
-  <m3e-heading class="section-title" variant="headline" size="medium" level="1" style="margin-bottom:24px;">
-    关于
-  </m3e-heading>
+  <m3e-card class="surface-card" variant="filled">
+    <div slot="content" style="padding:8px 6px;">
+      <h1 class="accent-heading" style="font-size:1.5rem;margin-bottom:20px;">关于 {site.name}</h1>
 
-  <m3e-card variant="filled" style="display:block;margin-bottom:24px;">
-    <div slot="content" class="hero-inner">
-      <m3e-avatar class="hero-avatar">
-        <img src={site.avatar} alt={site.name} width="80" height="80" />
-      </m3e-avatar>
-
-      <div class="hero-text">
-        <m3e-heading class="hero-name" variant="title" size="large" level="2">
-          {site.name}
-        </m3e-heading>
-        <p class="hero-subtitle" style="margin-bottom:0;">
-          {site.subtitle}
+      <div class="prose" style="margin-bottom:24px;">
+        <p>{site.bio}</p>
+        <p>
+          你可以编辑 <code>src/pages/about.astro</code> 和 <code>src/data/site.ts</code>，替换为你的详细介绍、项目清单或自定义顶部横幅图（<code>bannerImage</code>）。
         </p>
       </div>
+
+      <h2 class="accent-heading">找到我</h2>
+
+      <m3e-chip-set>
+        {
+          site.social.map((link) => (
+            <m3e-assist-chip
+              href={link.href}
+              target={link.href.startsWith('http') ? '_blank' : undefined}
+              rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+            >
+              <m3e-icon slot="icon" name={link.icon} />
+              {link.label}
+            </m3e-assist-chip>
+          ))
+        }
+      </m3e-chip-set>
     </div>
   </m3e-card>
-
-  <div class="prose" style="margin-bottom:28px;">
-    <p>
-      这里是 {site.name} 的个人博客。你可以直接编辑 <code>src/pages/about.astro</code> 和
-      <code>src/data/site.ts</code>，换成你自己的个人简介与项目链接。
-    </p>
-  </div>
-
-  <m3e-heading variant="title" size="medium" level="2" style="margin-bottom:14px;">
-    找到我
-  </m3e-heading>
-
-  <m3e-chip-set>
-    {
-      site.social.map((link) => (
-        <m3e-assist-chip
-          href={link.href}
-          target={link.href.startsWith('http') ? '_blank' : undefined}
-          rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-        >
-          <m3e-icon slot="icon" name={link.icon} />
-          {link.label}
-        </m3e-assist-chip>
-      ))
-    }
-  </m3e-chip-set>
 </BaseLayout>

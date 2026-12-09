@@ -1,43 +1,66 @@
 ---
-import { estimateReadingMinutes, formatDate, type BlogPost } from '@/lib/posts'
+import { countWords, estimateReadingMinutes, formatDate, type BlogPost } from '@/lib/posts'
 
 interface Props {
   post: BlogPost
-  variant?: 'filled' | 'outlined' | 'elevated'
 }
 
-const { post, variant = 'filled' } = Astro.props
+const { post } = Astro.props
+const words = countWords(post.body)
 const readingMinutes = estimateReadingMinutes(post.body)
 ---
 
 <m3e-card
-  class="post-card"
-  variant={variant}
-  actionable
-  href={`/blog/${post.id}`}
+  class="post-card-wrap"
+  variant="filled"
+  data-post-card
   data-title={post.data.title.toLowerCase()}
   data-desc={post.data.description.toLowerCase()}
+  data-category={post.data.category}
   data-tags={post.data.tags.join(',')}
 >
-  <div slot="content">
-    <div class="post-card-meta">
-      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
-      <span>·</span>
-      <span>约 {readingMinutes} 分钟阅读</span>
+  <a slot="content" class="post-card-inner" href={`/blog/${post.id}`}>
+    <div class="post-card-main">
+      <h2 class="post-card-title">
+        <span>{post.data.title}</span>
+      </h2>
+
+      <div class="post-card-meta">
+        <span class="meta-item">
+          <span class="meta-badge"><m3e-icon name="calendar_today" /></span>
+          <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+        </span>
+
+        {
+          post.data.category && (
+            <span class="meta-item">
+              <span class="meta-badge"><m3e-icon name="folder" /></span>
+              <span>{post.data.category}</span>
+            </span>
+          )
+        }
+
+        <span class="meta-item">
+          <span class="meta-badge"><m3e-icon name="description" /></span>
+          <span>{words} 字 · {readingMinutes} 分钟</span>
+        </span>
+      </div>
+
+      {post.data.description && <p class="post-card-desc">{post.data.description}</p>}
+
+      {
+        post.data.tags.length > 0 && (
+          <div class="post-card-tags">
+            {post.data.tags.map((tag) => (
+              <span class="tag-pill"># {tag}</span>
+            ))}
+          </div>
+        )
+      }
     </div>
 
-    <h3 class="post-card-title">{post.data.title}</h3>
-
-    {post.data.description && <p class="post-card-desc">{post.data.description}</p>}
-
-    {
-      post.data.tags.length > 0 && (
-        <div class="post-card-tags">
-          {post.data.tags.map((tag) => (
-            <span class="tag-pill">#{tag}</span>
-          ))}
-        </div>
-      )
-    }
-  </div>
+    <div class="post-card-go" aria-hidden="true">
+      <m3e-icon name="chevron_right" />
+    </div>
+  </a>
 </m3e-card>

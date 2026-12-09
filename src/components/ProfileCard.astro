@@ -1,0 +1,31 @@
+---
+import { site } from '@/data/site'
+---
+
+<m3e-card class="surface-card" variant="filled">
+  <div slot="content" class="profile-body">
+    <div class="profile-avatar">
+      <img src={site.avatar} alt={site.name} width="196" height="196" />
+    </div>
+
+    <h2 class="profile-name">{site.name}</h2>
+    <span class="profile-accent-bar" aria-hidden="true"></span>
+    <p class="profile-bio">{site.bio}</p>
+
+    <div class="profile-social">
+      {
+        site.social.map((link) => (
+          <m3e-icon-button
+            href={link.href}
+            target={link.href.startsWith('http') ? '_blank' : undefined}
+            rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+            aria-label={link.label}
+            title={link.label}
+          >
+            <m3e-icon name={link.icon} />
+          </m3e-icon-button>
+        ))
+      }
+    </div>
+  </div>
+</m3e-card>

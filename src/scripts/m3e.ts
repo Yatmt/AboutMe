@@ -5,6 +5,7 @@ import '@m3e/web/button'
 import '@m3e/web/callout'
 import '@m3e/web/card'
 import '@m3e/web/chips'
+import '@m3e/web/dialog'
 import '@m3e/web/divider'
 import '@m3e/web/heading'
 import '@m3e/web/icon'
@@ -69,10 +70,53 @@ function applyTheme(scheme: SchemeMode, color: string) {
   })
 }
 
-export function initThemeControls() {
+function initScrollHeader() {
+  const topBar = document.querySelector<HTMLElement>('.top-bar')
+  if (!topBar) return
+
+  const update = () => {
+    topBar.classList.toggle('is-scrolled', window.scrollY > 40)
+  }
+
+  update()
+  if (!topBar.dataset.scrollBound) {
+    topBar.dataset.scrollBound = '1'
+    window.addEventListener('scroll', update, { passive: true })
+  }
+}
+
+function initGlobalSearch() {
+  const input = document.getElementById('global-search-input') as HTMLInputElement | null
+  const list = document.getElementById('global-search-results')
+  const empty = document.getElementById('global-search-empty')
+  if (!input || !list || input.dataset.bound) return
+
+  input.dataset.bound = '1'
+  const items = Array.from(list.querySelectorAll<HTMLElement>('[data-search-item]'))
+
+  const filter = () => {
+    const q = input.value.trim().toLowerCase()
+    let shown = 0
+    for (const item of items) {
+      const hay = item.dataset.searchText || ''
+      const match = !q || hay.includes(q)
+      item.style.display = match ? '' : 'none'
+      if (match) shown += 1
+    }
+    if (empty) {
+      empty.style.display = items.length > 0 && shown === 0 ? '' : 'none'
+    }
+  }
+
+  input.addEventListener('input', filter)
+}
+
+export function initAppChrome() {
   const scheme = getSavedScheme()
   const color = getSavedColor()
   applyTheme(scheme, color)
+  initScrollHeader()
+  initGlobalSearch()
 
   const toggleBtn = document.getElementById('scheme-toggle')
   if (toggleBtn && !toggleBtn.dataset.bound) {
@@ -103,8 +147,8 @@ if (typeof window !== 'undefined') {
     }
   })
 
-  initThemeControls()
+  initAppChrome()
   document.addEventListener('astro:page-load', () => {
-    initThemeControls()
+    initAppChrome()
   })
 }

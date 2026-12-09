@@ -21,24 +21,23 @@ const groups = groupPostsByYear(posts)
     groups.length > 0 ? (
       groups.map(({ year, posts: yearPosts }) => (
         <section class="archive-year">
-          <m3e-heading class="archive-year-heading" variant="title" size="large" level="2">
-            {year}
-          </m3e-heading>
-
-          <m3e-card variant="outlined">
-            <m3e-list slot="content">
-              {yearPosts.map((post) => (
-                <m3e-list-item-button href={`/blog/${post.id}`}>
-                  <span slot="leading" class="archive-date">
-                    {formatShortDate(post.data.pubDate)}
-                  </span>
-                  {post.data.title}
-                  {post.data.description && (
-                    <span slot="supporting-text">{post.data.description}</span>
-                  )}
-                </m3e-list-item-button>
-              ))}
-            </m3e-list>
+          <m3e-card class="surface-card" variant="filled">
+            <div slot="content">
+              <h2 class="accent-heading">{year}</h2>
+              <m3e-list>
+                {yearPosts.map((post) => (
+                  <m3e-list-item-button href={`/blog/${post.id}`}>
+                    <span slot="leading" class="archive-date">
+                      {formatShortDate(post.data.pubDate)}
+                    </span>
+                    {post.data.title}
+                    {post.data.description && (
+                      <span slot="supporting-text">{post.data.description}</span>
+                    )}
+                  </m3e-list-item-button>
+                ))}
+              </m3e-list>
+            </div>
           </m3e-card>
         </section>
       ))

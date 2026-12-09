@@ -21,8 +21,8 @@ const tags = getAllTags(posts)
   {
     posts.length > 0 ? (
       <>
-        <div class="blog-controls">
-          <m3e-search-bar class="blog-search" clearable clear-label="清空搜索">
+        <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:24px;">
+          <m3e-search-bar style="max-width:480px;width:100%;" clearable clear-label="清空搜索">
             <m3e-icon slot="leading" name="search" />
             <input
               id="blog-search-input"
@@ -30,6 +30,7 @@ const tags = getAllTags(posts)
               type="search"
               placeholder="搜索标题或摘要…"
               aria-label="搜索文章"
+              style="width:100%;border:0;outline:0;background:transparent;color:inherit;font:inherit;"
             />
           </m3e-search-bar>
 
@@ -46,7 +47,7 @@ const tags = getAllTags(posts)
 
         <div id="blog-post-grid" class="post-grid">
           {posts.map((post) => (
-            <PostCard post={post} variant="outlined" />
+            <PostCard post={post} />
           ))}
         </div>
 
@@ -67,7 +68,16 @@ const tags = getAllTags(posts)
       const emptyBox = document.getElementById('blog-no-match')
       if (!grid) return
 
-      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.post-card'))
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-post-card]'))
+
+      const urlTag = new URLSearchParams(window.location.search).get('tag')
+      if (urlTag && tagSet) {
+        tagSet.querySelectorAll('m3e-filter-chip').forEach((chip) => {
+          if (chip.getAttribute('value') === urlTag) {
+            chip.setAttribute('selected', '')
+          }
+        })
+      }
 
       const applyFilters = () => {
         const keyword = (searchInput?.value || '').trim().toLowerCase()
@@ -99,6 +109,7 @@ const tags = getAllTags(posts)
 
       searchInput?.addEventListener('input', applyFilters)
       tagSet?.addEventListener('change', applyFilters)
+      applyFilters()
     }
 
     initBlogFilters()

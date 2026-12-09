@@ -1,72 +1,82 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import PostCard from '@/components/PostCard.astro'
+import ProfileCard from '@/components/ProfileCard.astro'
+import StatsCard from '@/components/StatsCard.astro'
 import EmptyState from '@/components/EmptyState.astro'
-import { site } from '@/data/site'
-import { getPublishedPosts } from '@/lib/posts'
+import { getAllCategories, getPublishedPosts } from '@/lib/posts'
 
 const posts = await getPublishedPosts()
-const recentPosts = posts.slice(0, 6)
+const categories = getAllCategories(posts)
 ---
 
-<BaseLayout>
-  <section class="hero-card">
-    <m3e-card variant="filled">
-      <div slot="content" class="hero-inner">
-        <m3e-avatar class="hero-avatar">
-          <img src={site.avatar} alt={site.name} width="80" height="80" />
-        </m3e-avatar>
+<BaseLayout showBanner wide>
+  <div class="shirone-grid">
+    <div class="shirone-col">
+      <ProfileCard />
+    </div>
 
-        <div class="hero-text">
-          <m3e-heading class="hero-name" variant="headline" size="medium" level="1">
-            {site.name}
-          </m3e-heading>
-          <p class="hero-subtitle">{site.subtitle}</p>
+    <div class="shirone-col">
+      <div class="quick-bar" id="home-category-bar" role="tablist" aria-label="按分类筛选">
+        <button type="button" class="quick-pill is-active" data-cat-filter="">
+          <m3e-icon name="home" style="font-size:18px;" />
+          <span>全部</span>
+          <span class="quick-pill-count">{posts.length}</span>
+        </button>
 
-          <m3e-chip-set>
-            {
-              site.social.map((link) => (
-                <m3e-assist-chip
-                  href={link.href}
-                  target={link.href.startsWith('http') ? '_blank' : undefined}
-                  rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                >
-                  <m3e-icon slot="icon" name={link.icon} />
-                  {link.label}
-                </m3e-assist-chip>
-              ))
-            }
-          </m3e-chip-set>
-        </div>
+        <a class="quick-pill" href="/archive">归档</a>
+
+        {
+          categories.map(({ category, count }) => (
+            <button type="button" class="quick-pill" data-cat-filter={category}>
+              <span>{category}</span>
+              <span class="quick-pill-count">{count}</span>
+            </button>
+          ))
+        }
       </div>
-    </m3e-card>
-  </section>
 
-  <section aria-labelledby="latest-posts-heading">
-    <div class="section-header">
-      <m3e-heading id="latest-posts-heading" class="section-title" variant="title" size="large" level="2">
-        最新文章
-      </m3e-heading>
       {
-        posts.length > 0 && (
-          <m3e-button variant="text" href="/blog">
-            全部文章
-            <m3e-icon slot="trailing-icon" name="arrow_forward" />
-          </m3e-button>
+        posts.length > 0 ? (
+          <div id="home-post-grid" class="post-grid">
+            {posts.map((post) => (
+              <PostCard post={post} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState />
         )
       }
     </div>
 
-    {
-      recentPosts.length > 0 ? (
-        <div class="post-grid">
-          {recentPosts.map((post) => (
-            <PostCard post={post} variant="outlined" />
-          ))}
-        </div>
-      ) : (
-        <EmptyState />
-      )
+    <div class="shirone-col shirone-right">
+      <StatsCard posts={posts} />
+    </div>
+  </div>
+
+  <script>
+    function initHomeCategoryFilter() {
+      const bar = document.getElementById('home-category-bar')
+      const grid = document.getElementById('home-post-grid')
+      if (!bar || !grid || bar.dataset.bound) return
+
+      bar.dataset.bound = '1'
+      const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-cat-filter]'))
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-post-card]'))
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.catFilter || ''
+          buttons.forEach((b) => b.classList.toggle('is-active', b === btn))
+          cards.forEach((card) => {
+            const cat = card.dataset.category || ''
+            card.style.display = !target || cat === target ? '' : 'none'
+          })
+        })
+      })
     }
-  </section>
+
+    initHomeCategoryFilter()
+    document.addEventListener('astro:page-load', initHomeCategoryFilter)
+  </script>
 </BaseLayout>

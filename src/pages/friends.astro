@@ -1,0 +1,52 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import EmptyState from '@/components/EmptyState.astro'
+import { friends } from '@/data/friends'
+---
+
+<BaseLayout title="友链" description="友情链接列表。">
+  <div class="section-header">
+    <m3e-heading class="section-title" variant="headline" size="medium" level="1">
+      友链
+    </m3e-heading>
+    <span style="color:var(--md-sys-color-on-surface-variant);font-size:0.875rem;">
+      共 {friends.length} 位
+    </span>
+  </div>
+
+  {
+    friends.length > 0 ? (
+      <div class="friends-grid">
+        {friends.map((friend) => (
+          <m3e-card
+            class="friend-card"
+            variant="filled"
+            actionable
+            href={friend.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <div slot="content" class="friend-inner">
+              <m3e-avatar>
+                {friend.avatar ? (
+                  <img src={friend.avatar} alt={friend.name} />
+                ) : (
+                  friend.name.slice(0, 1).toUpperCase()
+                )}
+              </m3e-avatar>
+              <div class="friend-meta">
+                <h3>{friend.name}</h3>
+                <p>{friend.description}</p>
+              </div>
+            </div>
+          </m3e-card>
+        ))}
+      </div>
+    ) : (
+      <EmptyState
+        title="还没有添加友链"
+        description="编辑 src/data/friends.ts 即可添加朋友们的站点卡片。"
+      />
+    )
+  }
+</BaseLayout>

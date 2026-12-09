@@ -1,0 +1,79 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import EmptyState from '@/components/EmptyState.astro'
+import { formatShortDate, getAllCategories, getAllTags, getPublishedPosts } from '@/lib/posts'
+
+const posts = await getPublishedPosts()
+const categories = getAllCategories(posts)
+const tags = getAllTags(posts)
+---
+
+<BaseLayout title="分类与标签" description="按分类和标签浏览博客文章。">
+  <div class="section-header">
+    <m3e-heading class="section-title" variant="headline" size="medium" level="1">
+      分类与标签
+    </m3e-heading>
+  </div>
+
+  {
+    posts.length === 0 ? (
+      <EmptyState />
+    ) : (
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <m3e-card class="surface-card" variant="filled">
+          <div slot="content">
+            <h2 class="accent-heading">分类（{categories.length}）</h2>
+            {categories.length > 0 ? (
+              <div style="display:flex;flex-direction:column;gap:16px;">
+                {categories.map(({ category, count }) => {
+                  const items = posts.filter((p) => p.data.category === category)
+                  return (
+                    <div>
+                      <div style="font-weight:600;margin-bottom:8px;">
+                        {category}
+                        <span style="color:var(--md-sys-color-on-surface-variant);font-weight:400;margin-left:6px;">
+                          ({count})
+                        </span>
+                      </div>
+                      <m3e-list>
+                        {items.map((post) => (
+                          <m3e-list-item-button href={`/blog/${post.id}`}>
+                            <span slot="leading" class="archive-date">
+                              {formatShortDate(post.data.pubDate)}
+                            </span>
+                            {post.data.title}
+                          </m3e-list-item-button>
+                        ))}
+                      </m3e-list>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <p style="margin:0;color:var(--md-sys-color-on-surface-variant);">
+                暂无分类，在文章 Frontmatter 中填写 <code>category</code> 即可自动归类。
+              </p>
+            )}
+          </div>
+        </m3e-card>
+
+        <m3e-card class="surface-card" variant="filled">
+          <div slot="content">
+            <h2 class="accent-heading">标签（{tags.length}）</h2>
+            {tags.length > 0 ? (
+              <div class="post-card-tags">
+                {tags.map(({ tag, count }) => (
+                  <a id={`tag-${encodeURIComponent(tag)}`} class="tag-pill" href={`/blog?tag=${encodeURIComponent(tag)}`}>
+                    # {tag} ({count})
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p style="margin:0;color:var(--md-sys-color-on-surface-variant);">暂无标签。</p>
+            )}
+          </div>
+        </m3e-card>
+      </div>
+    )
+  }
+</BaseLayout>

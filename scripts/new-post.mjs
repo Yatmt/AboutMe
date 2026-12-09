@@ -33,7 +33,9 @@ const template = `---
 title: "${title.replace(/"/g, '\\"')}"
 description: ""
 pubDate: ${date}
+category: ""
 tags: []
+pinned: false
 draft: false
 ---
 
