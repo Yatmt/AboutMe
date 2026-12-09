@@ -164,16 +164,23 @@
 		const read = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb;
 
 		const primary = read("--mc-primary", dark ? "#ADC6FF" : "#1B5FE2");
+		const primaryContainer = read("--mc-primary-container", dark ? "#004494" : "#D8E2FF");
+		const secondaryContainer = read("--mc-secondary-container", dark ? "#3E4759" : "#DCE2F9");
+		const tertiaryContainer = read("--mc-tertiary-container", dark ? "#573E5C" : "#F3DAFF");
+		const onPrimaryContainer = read("--mc-on-primary-container", dark ? "#D8E2FF" : "#001A41");
 		const primaryFixed = read("--mc-primary-fixed", "#D8E2FF");
 		const primaryFixedDim = read("--mc-primary-fixed-dim", "#ADC6FF");
 		const onPrimaryFixed = read("--mc-on-primary-fixed", "#001A41");
 		const onPrimaryFixedVariant = read("--mc-on-primary-fixed-variant", "#004494");
+		const surfaceLowest = read("--mc-surface-container-lowest", dark ? "#0B0E14" : "#FFFFFF");
+		const surfaceLow = read("--mc-surface-container-low", dark ? "#141821" : "#F4F6FD");
+		const surfaceHigh = read("--mc-surface-container-high", dark ? "#232834" : "#E8ECF8");
 
 		if (dark) {
 			return {
-				bg: mix(onPrimaryFixed, "#071226", 0.42),
-				bgLower: mix(onPrimaryFixed, onPrimaryFixedVariant, 0.25),
-				tonalDeep: mix(onPrimaryFixed, onPrimaryFixedVariant, 0.45),
+				bg: mix(onPrimaryFixed, surfaceLowest, 0.52),
+				bgLower: mix(onPrimaryFixed, primaryContainer, 0.30),
+				tonalDeep: mix(onPrimaryFixed, primaryContainer, 0.48),
 				tonalRich: mix(onPrimaryFixedVariant, primaryFixedDim, 0.16),
 				tonalMid: mix(onPrimaryFixedVariant, primaryFixedDim, 0.36),
 				tonalSoft: mix(onPrimaryFixedVariant, primaryFixedDim, 0.56),
@@ -185,16 +192,16 @@
 		}
 
 		return {
-			bg: mix(onPrimaryFixedVariant, primary, 0.48),
-			bgLower: mix(primary, primaryFixedDim, 0.12),
-			tonalDeep: mix(onPrimaryFixed, onPrimaryFixedVariant, 0.62),
-			tonalRich: mix(onPrimaryFixedVariant, primary, 0.24),
-			tonalMid: mix(primary, primaryFixedDim, 0.28),
-			tonalSoft: mix(primary, primaryFixedDim, 0.52),
-			tonalBright: primaryFixedDim,
-			accentIce: primaryFixed,
-			strokeSoft: withAlpha(primaryFixed, 0.40),
-			strokeCrisp: withAlpha("#FFFFFF", 0.78),
+			bg: mix(surfaceLow, primaryContainer, 0.32),
+			bgLower: mix(primaryContainer, surfaceHigh, 0.42),
+			tonalDeep: mix(primaryContainer, surfaceLowest, 0.28),
+			tonalRich: mix(primaryFixedDim, primary, 0.22),
+			tonalMid: mix(primaryContainer, primaryFixedDim, 0.52),
+			tonalSoft: mix(secondaryContainer, primaryFixed, 0.58),
+			tonalBright: mix(tertiaryContainer, primaryFixedDim, 0.38),
+			accentIce: mix(primary, onPrimaryContainer, 0.12),
+			strokeSoft: withAlpha(primary, 0.24),
+			strokeCrisp: withAlpha(primary, 0.52),
 		};
 	}
 
@@ -672,7 +679,10 @@
 		width: 100%
 		height: 100%
 		overflow: hidden
-		background: var(--mc-on-primary-fixed, #071226)
+		background: var(--mc-surface-container-low, #f4f6fd)
+
+	:global(html.dark) .banner-mg-stage
+		background: var(--mc-surface-container-lowest, #0b0e14)
 
 	.banner-mg-canvas
 		display: block

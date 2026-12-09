@@ -1025,11 +1025,11 @@ const initialMobileBanner = page === "home";
 
 		.banner-stage__scrim
 			z-index: 1
-			background: radial-gradient(ellipse 68% 60% at 50% 48%, rgba(4, 24, 72, 0.24) 0%, rgba(4, 24, 72, 0.06) 70%, rgba(4, 24, 72, 0.16) 100%)
+			background: radial-gradient(ellipse 68% 60% at 50% 48%, color-mix(in srgb, var(--mc-surface, #ffffff) 46%, transparent) 0%, color-mix(in srgb, var(--mc-surface, #ffffff) 12%, transparent) 70%, transparent 100%)
 			pointer-events: none
 
 		:global(html.dark) .banner-stage__scrim
-			background: radial-gradient(ellipse 68% 60% at 50% 48%, rgba(2, 12, 38, 0.28) 0%, rgba(2, 12, 38, 0.08) 70%, rgba(2, 12, 38, 0.22) 100%)
+			background: radial-gradient(ellipse 68% 60% at 50% 48%, rgba(0, 0, 0, 0.30) 0%, rgba(0, 0, 0, 0.08) 70%, rgba(0, 0, 0, 0.22) 100%)
 
 		.banner-stage__copy
 			z-index: 2
@@ -1038,10 +1038,14 @@ const initialMobileBanner = page === "home";
 			align-items: center
 			justify-content: center
 			padding: 4rem 1.5rem 2rem
-			color: white
+			color: var(--mc-on-surface, #1a1c1e)
 			text-align: center
-			text-shadow: 0 2px 12px rgba(0, 0, 0, 0.48)
+			text-shadow: 0 1px 14px color-mix(in srgb, var(--mc-surface, #ffffff) 78%, transparent)
 			pointer-events: none
+
+		:global(html.dark) .banner-stage__copy
+			color: white
+			text-shadow: 0 2px 12px rgba(0, 0, 0, 0.48)
 
 		.banner-stage__copy h1,
 		.banner-stage__context-title
@@ -1103,6 +1107,9 @@ const initialMobileBanner = page === "home";
 		.banner-stage__context-divider
 			width: var(--m3e-space-12)
 			height: 1px
+			background: color-mix(in srgb, var(--mc-on-surface, #1a1c1e) 42%, transparent)
+
+		:global(html.dark) .banner-stage__context-divider
 			background: rgba(255, 255, 255, 0.72)
 
 		.banner-stage__copy--context p
