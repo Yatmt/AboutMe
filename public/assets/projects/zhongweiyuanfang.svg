@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 2048 2048" preserveAspectRatio="xMidYMid meet">
+	<rect width="2048" height="2048" rx="360" fill="#2F1B15"/>
+	<path d="M715 368 L919 783 L1411 868 L1542 1011 L1648 1681 L1573 1856 L1109 1926 L993 1802 L645 1652 L491 1531 L404 1282 C416 1258 439 1211 452 1183 L599 1182 L696 1270 L680 955 L470 544 L544 311 L715 368 Z" transform="translate(1024 1024) scale(0.76) translate(-1024 -1080)" fill="#FFF2D7"/>
+</svg>

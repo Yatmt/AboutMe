@@ -49,6 +49,14 @@ const phaseMeta: Record<
 
 const phase = $derived(phaseMeta[project.phase]);
 const showCover = $derived(Boolean(project.cover) && !coverFailed);
+const isIconImage = $derived(
+	Boolean(
+		project.icon &&
+			(project.icon.startsWith("/") ||
+				project.icon.startsWith("http://") ||
+				project.icon.startsWith("https://")),
+	),
+);
 </script>
 
 {#snippet coverImage()}
@@ -95,8 +103,12 @@ const showCover = $derived(Boolean(project.cover) && !coverFailed);
 	<div class="project-card__body">
 		<div class="project-card__header">
 			{#if !showCover}
-				<span class="project-card__icon" aria-hidden="true">
-					<Icon icon={project.icon ?? "material-symbols:deployed-code-outline-rounded"} />
+				<span class={`project-card__icon ${isIconImage ? "project-card__icon--image" : ""}`} aria-hidden="true">
+					{#if isIconImage}
+						<img src={project.icon} alt="" loading="lazy" decoding="async" />
+					{:else}
+						<Icon icon={project.icon ?? "material-symbols:deployed-code-outline-rounded"} />
+					{/if}
 				</span>
 			{/if}
 
@@ -303,6 +315,18 @@ const showCover = $derived(Boolean(project.cover) && !coverFailed);
 		transition:
 			transform var(--m3e-duration-medium) var(--m3e-easing-emphasized-decelerate),
 			box-shadow var(--m3e-duration-medium) var(--m3e-easing-emphasized-decelerate)
+
+		overflow: hidden
+
+		&--image
+			padding: 0.25rem
+
+		> img
+			display: block
+			width: 100%
+			height: 100%
+			object-fit: contain
+			border-radius: calc(var(--shape-corner-m) - 0.1875rem)
 
 		> :global(svg)
 			width: 1.5rem
