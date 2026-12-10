@@ -23,6 +23,8 @@ import {
 	type SeriesEntity,
 } from "@utils/series-utils";
 import { getCategoryUrl, getPostUrl, url } from "@utils/url-utils";
+import { normalizePlatformKey, renderPlainCaptionToHtml } from "@utils/moments-feed";
+import type { MomentSourceMeta } from "@/types/momentsConfig";
 import type { ProtectedPayload } from "@/types/protectedContent";
 
 /**
@@ -249,6 +251,8 @@ type MomentItemBase = {
 	filterTags: string[];
 	tags: string[];
 	images: MomentImage[];
+	platform?: string;
+	source?: MomentSourceMeta;
 };
 
 export type MomentProtectedContent = Pick<
@@ -332,8 +336,29 @@ export async function getSortedMoments(): Promise<MomentItem[]> {
 			const { code } = await renderer.render(entry.body ?? "", {
 				frontmatter: renderFrontmatter,
 			});
+			const customCaptionHtml = entry.data.caption?.trim()
+				? renderPlainCaptionToHtml(entry.data.caption)
+				: "";
+			const platform = normalizePlatformKey(entry.data.platform);
+			const hasSourceMeta = Boolean(
+				entry.data.sourceUrl ||
+					entry.data.sourceTitle ||
+					entry.data.sourceSummary ||
+					entry.data.sourceCover ||
+					platform !== "site",
+			);
+			const source: MomentSourceMeta | undefined = hasSourceMeta
+				? {
+						platform,
+						platformLabel: entry.data.platformLabel || undefined,
+						url: entry.data.sourceUrl || undefined,
+						title: entry.data.sourceTitle || undefined,
+						summary: entry.data.sourceSummary || undefined,
+						cover: entry.data.sourceCover || undefined,
+					}
+				: undefined;
 			const content: MomentProtectedContent = {
-				html: code,
+				html: customCaptionHtml || code,
 				location: entry.data.location,
 				mood: entry.data.mood,
 				tags: entry.data.tags,
@@ -357,6 +382,8 @@ export async function getSortedMoments(): Promise<MomentItem[]> {
 					filterTags: entry.data.tags,
 					tags: [],
 					images: [],
+					platform,
+					source,
 					encrypted: true,
 					passwordHint: entry.data.passwordHint,
 					payload,
@@ -368,6 +395,8 @@ export async function getSortedMoments(): Promise<MomentItem[]> {
 				...content,
 				filterTags: content.tags,
 				pinned: entry.data.pinned,
+				platform,
+				source,
 				encrypted: false,
 				passwordHint: "",
 				payload: null,

@@ -95,6 +95,15 @@ const momentsCollection = defineCollection({
 		location: z.string().optional().default(""),
 		/** Mood icon (Iconify name, e.g. `material-symbols:sentiment-excited-outline-rounded`). */
 		mood: z.string().optional().default(""),
+		/** Platform key: "site" | "github" | "bilibili" | "youtube" | "x" or custom string. */
+		platform: z.string().optional().default("site"),
+		platformLabel: z.string().optional().default(""),
+		/** Optional custom display caption (overrides/leads Markdown body). */
+		caption: z.string().optional().default(""),
+		sourceUrl: z.string().optional().default(""),
+		sourceTitle: z.string().optional().default(""),
+		sourceSummary: z.string().optional().default(""),
+		sourceCover: z.string().optional().default(""),
 		tags: z.array(z.string()).optional().default([]),
 		images: z
 			.array(

@@ -20,6 +20,9 @@ const pageDescription = resolveI18nText(
 );
 
 const moments = await getSortedMoments();
+const feedUrl = momentsConfig.feedUrl?.trim() ?? "";
+const captionOverrides = momentsConfig.captionOverrides ?? {};
+
 const avatarAsset = await resolveImageAsset(profileConfig.avatar ?? "");
 let avatar = typeof avatarAsset === "string" ? avatarAsset : avatarAsset.src;
 let avatarSrcset: string | undefined;
@@ -55,5 +58,13 @@ const author = {
 ---
 
 <MainGridLayout title={pageTitle} description={pageDescription} page="moments">
-    <MomentSection {moments} {author} title={pageTitle} subtitle={pageDescription} client:visible></MomentSection>
+    <MomentSection
+        {moments}
+        {author}
+        {feedUrl}
+        {captionOverrides}
+        title={pageTitle}
+        subtitle={pageDescription}
+        client:visible
+    ></MomentSection>
 </MainGridLayout>

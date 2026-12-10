@@ -1,8 +1,8 @@
 <script lang="ts">
 /**
- * 动态页主体（有机体）：页头 + 搜索/标签筛选 + 动态流 + 加载更多。
- * 数据由页面层构建期渲染后以 props 传入（零运行时请求）；
- * 筛选状态同步 URL（?q= / ?tag=），与友链页同一交互语言。
+ * 动态页主体（有机体）：页头 + 搜索/平台筛选/标签筛选 + 动态流 + 加载更多。
+ * 同时支持构建期站内 Markdown 动态与自建服务器的多平台聚合 JSON 动态（合并排序、按 ID 去重、支持自定义文案覆写）；
+ * 筛选状态同步 URL（?q= / ?platform= / ?tag=），与友链页同一交互语言。
  */
 import Button from "@components/atoms/action/Button.svelte";
 import Chips from "@components/atoms/action/Chips.svelte";
@@ -17,18 +17,28 @@ import PageHeader from "@components/molecules/PageHeader.svelte";
 import ProtectedMoment from "@components/organisms/ProtectedMoment.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import type { MomentItem } from "@utils/content-utils";
+import type { MomentItem, PublicMomentItem } from "@utils/content-utils";
 import { initFancybox } from "@utils/fancybox-handler";
-import { onMount } from "svelte";
+import {
+	fetchRemoteMoments,
+	getPlatformMeta,
+	mergeAndSortMoments,
+	normalizePlatformKey,
+} from "@utils/moments-feed";
+import { onMount, tick } from "svelte";
 
 let {
 	moments = [] as MomentItem[],
 	author = { name: "", avatar: "", url: "/about/" } as MomentAuthor,
+	feedUrl = "",
+	captionOverrides = {} as Record<string, string>,
 	title = i18n(I18nKey.moments),
 	subtitle = i18n(I18nKey.momentsBanner),
 }: {
 	moments?: MomentItem[];
 	author?: MomentAuthor;
+	feedUrl?: string;
+	captionOverrides?: Record<string, string>;
 	title?: string;
 	subtitle?: string;
 } = $props();
@@ -36,16 +46,46 @@ let {
 const MOMENTS_PAGE_SIZE = 10;
 
 let query = $state("");
+let selectedPlatform = $state("");
 let selectedTag = $state("");
 let shownCount = $state(MOMENTS_PAGE_SIZE);
 let initialized = false;
-/** 分类（标签）筛选过渡三段态：loading 展示指示器 → out 指示器淡出 → idle 列表 stagger 揭幕 */
+let remoteMoments = $state<PublicMomentItem[]>([]);
+let remoteStatus = $state<"idle" | "loading" | "ready" | "error">("idle");
+
+/** 分类（标签/平台）筛选过渡三段态：loading 展示指示器 → out 指示器淡出 → idle 列表 stagger 揭幕 */
 type FilterPhase = "idle" | "loading" | "out";
 let phase = $state<FilterPhase>("idle");
 let phaseTimers: ReturnType<typeof setTimeout>[] = [];
 
+const allMoments = $derived(
+	mergeAndSortMoments(moments, remoteMoments, captionOverrides),
+);
+
+const platformItems = $derived.by(() => {
+	const seen = new Map<string, { key: string; label: string; icon: string }>();
+	for (const m of allMoments) {
+		const meta = getPlatformMeta(
+			m.source?.platform ?? m.platform ?? "site",
+			m.source?.platformLabel,
+		);
+		if (!seen.has(meta.key)) {
+			seen.set(meta.key, meta);
+		}
+	}
+	const order = ["site", "bilibili", "youtube", "github", "x"];
+	return [...seen.values()].sort((a, b) => {
+		const ia = order.indexOf(a.key);
+		const ib = order.indexOf(b.key);
+		if (ia !== -1 || ib !== -1) {
+			return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+		}
+		return a.label.localeCompare(b.label);
+	});
+});
+
 const tagItems = $derived(
-	Array.from(new Set(moments.flatMap((moment) => moment.filterTags)))
+	Array.from(new Set(allMoments.flatMap((moment) => moment.filterTags)))
 		.sort((a, b) => a.localeCompare(b))
 		.map((tag) => ({ value: tag, label: tag })),
 );
@@ -53,11 +93,25 @@ const tagItems = $derived(
 /** HTML → 纯文本（搜索用），构建一次避免每键重复解析 */
 const searchTexts = $derived.by(() => {
 	const map = new Map<string, string>();
-	for (const moment of moments) {
+	for (const moment of allMoments) {
 		const plain = moment.html.replace(/<[^>]+>/g, " ");
+		const meta = getPlatformMeta(
+			moment.source?.platform ?? moment.platform ?? "site",
+			moment.source?.platformLabel,
+		);
 		map.set(
 			moment.id,
-			[plain, moment.location, ...moment.tags].join(" ").toLowerCase(),
+			[
+				plain,
+				moment.location,
+				meta.key,
+				meta.label,
+				moment.source?.title ?? "",
+				moment.source?.summary ?? "",
+				...moment.tags,
+			]
+				.join(" ")
+				.toLowerCase(),
 		);
 	}
 	return map;
@@ -66,7 +120,13 @@ const searchTexts = $derived.by(() => {
 const filtered = $derived.by(() => {
 	const normalizedQuery = query.trim().toLowerCase();
 
-	return moments.filter((moment) => {
+	return allMoments.filter((moment) => {
+		if (selectedPlatform) {
+			const key = normalizePlatformKey(
+				moment.source?.platform ?? moment.platform ?? "site",
+			);
+			if (key !== selectedPlatform) return false;
+		}
 		if (selectedTag && !moment.filterTags.includes(selectedTag)) return false;
 		if (!normalizedQuery) return true;
 		return (searchTexts.get(moment.id) ?? "").includes(normalizedQuery);
@@ -80,33 +140,59 @@ function countLabel(count: number) {
 	return `${count} ${i18n(I18nKey.momentsCounts)}`;
 }
 
-/** 分类（标签）筛选：指示器展示 → 淡出 → 列表 stagger 揭幕 */
-function onTagChange() {
+/** 分类（平台/标签）筛选：指示器展示 → 淡出 → 列表 stagger 揭幕 */
+function triggerFilterTransition() {
 	phaseTimers.forEach(clearTimeout);
 	phase = "loading";
 	phaseTimers = [
-		setTimeout(() => (phase = "out"), 300),
-		setTimeout(() => (phase = "idle"), 300 + 150),
+		setTimeout(() => (phase = "out"), 240),
+		setTimeout(() => (phase = "idle"), 240 + 130),
 	];
+}
+
+function selectPlatform(key: string) {
+	const next = selectedPlatform === key ? "" : key;
+	if (next === selectedPlatform) return;
+	selectedPlatform = next;
+	triggerFilterTransition();
+}
+
+async function loadRemoteFeed() {
+	const target = feedUrl.trim();
+	if (!target) return;
+	remoteStatus = "loading";
+	try {
+		const items = await fetchRemoteMoments(target, captionOverrides);
+		remoteMoments = items;
+		remoteStatus = "ready";
+		await tick();
+		initFancybox();
+	} catch {
+		remoteStatus = "error";
+	}
 }
 
 // 筛选变化时重置已加载数（读依赖注册在前，避免首次 return 后失联）
 $effect(() => {
 	const q = query;
+	const p = selectedPlatform;
 	const t = selectedTag;
 	if (!initialized) return;
 	shownCount = MOMENTS_PAGE_SIZE;
 });
 
-// 筛选状态同步到 URL（?q= / ?tag=），刷新/分享/回退保留
+// 筛选状态同步到 URL（?q= / ?platform= / ?tag=），刷新/分享/回退保留
 $effect(() => {
 	const q = query;
+	const p = selectedPlatform;
 	const t = selectedTag;
 	if (!initialized) return;
 	const params = new URLSearchParams(window.location.search);
 	params.delete("q");
+	params.delete("platform");
 	params.delete("tag");
 	if (q) params.set("q", q);
+	if (p) params.set("platform", p);
 	if (t) params.set("tag", t);
 	const qs = params.toString();
 	history.replaceState(
@@ -119,10 +205,16 @@ $effect(() => {
 onMount(() => {
 	const params = new URLSearchParams(window.location.search);
 	query = params.get("q") || "";
+	selectedPlatform = params.get("platform")
+		? normalizePlatformKey(params.get("platform") || "")
+		: "";
 	selectedTag = params.get("tag") || "";
 	initialized = true;
 	// 图片灯箱：client:only 岛挂载晚于全局 init，此处确保 [data-fancybox] 已绑定
 	initFancybox();
+	if (feedUrl.trim()) {
+		void loadRemoteFeed();
+	}
 	return () => phaseTimers.forEach(clearTimeout);
 });
 </script>
@@ -134,31 +226,58 @@ onMount(() => {
 		{subtitle}
 	/>
 
-	{#if moments.length > 0}
+	{#if allMoments.length > 0 || remoteStatus === "loading" || remoteStatus === "error"}
 		<div class="moment-section__tools">
-			<div class="moment-section__search">
-				<TextField
-					type="search"
-					bind:value={query}
-					placeholder={i18n(I18nKey.search)}
-					label={i18n(I18nKey.search)}
-					hideLabel
-					variant="outlined"
-					class="!rounded-(--shape-corner-l)"
-				>
-					<Icon slot="leading" icon="material-symbols:search-rounded" aria-hidden="true" />
-				</TextField>
-				{#if query}
+			{#if allMoments.length > 0}
+				<div class="moment-section__search">
+					<TextField
+						type="search"
+						bind:value={query}
+						placeholder={i18n(I18nKey.search)}
+						label={i18n(I18nKey.search)}
+						hideLabel
+						variant="outlined"
+						class="!rounded-(--shape-corner-l)"
+					>
+						<Icon slot="leading" icon="material-symbols:search-rounded" aria-hidden="true" />
+					</TextField>
+					{#if query}
+						<button
+							type="button"
+							class="moment-section__search-clear"
+							aria-label={i18n(I18nKey.clear)}
+							onclick={() => (query = "")}
+						>
+							<Icon icon="material-symbols:close-rounded" aria-hidden="true" />
+						</button>
+					{/if}
+				</div>
+			{/if}
+
+			{#if platformItems.length > 1}
+				<div class="moment-section__platforms" role="group" aria-label="按来源平台筛选">
 					<button
 						type="button"
-						class="moment-section__search-clear"
-						aria-label={i18n(I18nKey.clear)}
-						onclick={() => (query = "")}
+						class={`moment-section__platform-chip m3-state-layer${selectedPlatform === "" ? " moment-section__platform-chip--active" : ""}`}
+						aria-pressed={selectedPlatform === ""}
+						onclick={() => selectPlatform("")}
 					>
-						<Icon icon="material-symbols:close-rounded" aria-hidden="true" />
+						<Icon icon="material-symbols:apps-rounded" aria-hidden="true" />
+						<span>全部</span>
 					</button>
-				{/if}
-			</div>
+					{#each platformItems as plat (plat.key)}
+						<button
+							type="button"
+							class={`moment-section__platform-chip m3-state-layer${selectedPlatform === plat.key ? " moment-section__platform-chip--active" : ""}`}
+							aria-pressed={selectedPlatform === plat.key}
+							onclick={() => selectPlatform(plat.key)}
+						>
+							<Icon icon={plat.icon} aria-hidden="true" />
+							<span>{plat.label}</span>
+						</button>
+					{/each}
+				</div>
+			{/if}
 
 			{#if tagItems.length > 0}
 				<div class="moment-section__chips">
@@ -166,18 +285,32 @@ onMount(() => {
 						items={tagItems}
 						variant="filter"
 						bind:value={selectedTag}
-						onchange={onTagChange}
+						onchange={triggerFilterTransition}
 					/>
 				</div>
 			{/if}
-			{#if filtered.length > 1}
-				<p class="moment-section__count">{countLabel(filtered.length)}</p>
-			{/if}
+
+			<div class="moment-section__meta-row">
+				{#if filtered.length > 0}
+					<p class="moment-section__count">{countLabel(filtered.length)}</p>
+				{/if}
+				{#if remoteStatus === "loading"}
+					<span class="moment-section__sync-status">正在同步多平台动态…</span>
+				{:else if remoteStatus === "error"}
+					<button
+						type="button"
+						class="moment-section__sync-retry"
+						onclick={() => void loadRemoteFeed()}
+					>
+						多平台动态同步失败，点击重试
+					</button>
+				{/if}
+			</div>
 		</div>
 	{/if}
 
-	{#if phase !== "idle"}
-		<!-- 分类（标签）筛选过渡：contained 指示器展示后淡出，再由列表 stagger 揭幕 -->
+	{#if phase !== "idle" || (remoteStatus === "loading" && allMoments.length === 0)}
+		<!-- 分类（标签/平台）筛选过渡或首次拉取远端动态 -->
 		<div
 			class="moment-section__loading"
 			class:moment-section__loading--out={phase === "out"}
@@ -185,7 +318,7 @@ onMount(() => {
 			<LoadingIndicator contained size={64} />
 		</div>
 	{:else if visibleMoments.length > 0}
-		{#key `${query}|${selectedTag}`}
+		{#key `${query}|${selectedPlatform}|${selectedTag}`}
 			<div class="moment-section__list">
 				{#each visibleMoments as moment, i (moment.id)}
 					{#if moment.encrypted}
@@ -258,13 +391,60 @@ onMount(() => {
 		&:hover
 			background: unquote("color-mix(in oklab, var(--on-surface-variant) 8%, transparent)")
 
+	&__platforms
+		display: flex
+		flex-wrap: wrap
+		gap: 0.5rem
+
+	&__platform-chip
+		display: inline-flex
+		align-items: center
+		gap: 0.375rem
+		padding: 0.375rem 0.875rem
+		border-radius: var(--shape-corner-full)
+		border: 1px solid var(--outline-variant)
+		background: var(--surface-container-low)
+		color: var(--on-surface-variant)
+		font: var(--m3e-type-label-large)
+		cursor: pointer
+		transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease
+		> :global(svg)
+			width: 1rem
+			height: 1rem
+
+		&--active
+			background: var(--primary-container)
+			border-color: var(--primary-container)
+			color: var(--on-primary-container)
+			font-weight: 600
+
 	&__chips
 		width: 100%
+
+	&__meta-row
+		display: flex
+		align-items: center
+		justify-content: space-between
+		gap: 0.75rem
+		flex-wrap: wrap
 
 	&__count
 		margin: 0
 		color: var(--on-surface-variant)
 		font: var(--m3e-type-body-small)
+
+	&__sync-status
+		color: var(--on-surface-variant)
+		font: var(--m3e-type-label-small)
+
+	&__sync-retry
+		padding: 0.25rem 0.625rem
+		border-radius: var(--shape-corner-full)
+		border: 1px solid var(--outline-variant)
+		background: var(--surface-container-low)
+		color: var(--primary)
+		font: var(--m3e-type-label-small)
+		cursor: pointer
 
 	&__list
 		display: grid

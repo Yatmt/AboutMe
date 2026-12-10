@@ -2,7 +2,8 @@
 /**
  * 动态卡片（分子）：单条动态的展示单元。
  * <article> 语义（非整卡链接）；头像/作者名链到作者页；
- * 正文为构建期渲染的 HTML（复用全局 .custom-md 排版）；
+ * 支持多平台来源徽章（站内 / GitHub / Bilibili / YouTube / X 等）与原平台外链卡片；
+ * 正文为自定义展示文案或构建期渲染的 Markdown HTML（复用全局 .custom-md 排版）；
  * 图片交给 MomentGallery（网格 + 内联查看器两段式，灯箱走 Fancybox）。
  */
 import Avatar from "@components/atoms/display/Avatar.svelte";
@@ -12,6 +13,7 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import type { MomentItem } from "@utils/content-utils";
 import { formatDateToYYYYMMDDHHmm } from "@utils/date-utils";
+import { getPlatformMeta } from "@utils/moments-feed";
 import { reveal } from "@utils/motion";
 import type { Snippet } from "svelte";
 
@@ -41,6 +43,21 @@ let {
 
 const publishedAt = $derived(new Date(moment.published));
 const timeText = $derived(formatDateToYYYYMMDDHHmm(publishedAt));
+const platformMeta = $derived(
+	getPlatformMeta(
+		moment.source?.platform ?? moment.platform ?? "site",
+		moment.source?.platformLabel,
+	),
+);
+const hasSourceCard = $derived(
+	Boolean(
+		moment.source &&
+			(moment.source.url ||
+				moment.source.title ||
+				moment.source.summary ||
+				moment.source.cover),
+	),
+);
 </script>
 
 <article class="moment-card {className}" id="moment-{moment.id}" use:reveal={{ delay }}>
@@ -61,6 +78,13 @@ const timeText = $derived(formatDateToYYYYMMDDHHmm(publishedAt));
 		</a>
 
 		<div class="moment-card__badges">
+			<span
+				class="moment-card__badge moment-card__badge--platform"
+				data-platform={platformMeta.key}
+			>
+				<Icon icon={platformMeta.icon} aria-hidden="true" />
+				{platformMeta.label}
+			</span>
 			{#if moment.encrypted}
 				<span class="moment-card__badge moment-card__badge--encrypted">
 					<Icon icon="material-symbols:lock-rounded" aria-hidden="true" />
@@ -88,9 +112,63 @@ const timeText = $derived(formatDateToYYYYMMDDHHmm(publishedAt));
 	{:else}
 		{#if moment.html.trim()}
 			<div class="moment-card__content custom-md">
-				<!-- 正文为构建期渲染产物（站点 markdown 插件链），非用户输入 -->
+				<!-- 正文为构建期渲染产物或经转义的安全文本，非未净化用户输入 -->
 				{@html moment.html}
 			</div>
+		{/if}
+
+		{#if hasSourceCard && moment.source}
+			{#if moment.source.url}
+				<a
+					class="moment-card__source moment-card__source--link"
+					href={moment.source.url}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					{#if moment.source.cover}
+						<div class="moment-card__source-cover">
+							<img src={moment.source.cover} alt={moment.source.title ?? ""} loading="lazy" decoding="async" />
+						</div>
+					{/if}
+					<div class="moment-card__source-body">
+						<div class="moment-card__source-meta">
+							<Icon icon={platformMeta.icon} aria-hidden="true" />
+							<span>{platformMeta.label}</span>
+							<Icon
+								icon="material-symbols:open-in-new-rounded"
+								class="moment-card__source-ext"
+								aria-hidden="true"
+							/>
+						</div>
+						{#if moment.source.title}
+							<strong class="moment-card__source-title">{moment.source.title}</strong>
+						{/if}
+						{#if moment.source.summary}
+							<p class="moment-card__source-summary">{moment.source.summary}</p>
+						{/if}
+					</div>
+				</a>
+			{:else}
+				<div class="moment-card__source">
+					{#if moment.source.cover}
+						<div class="moment-card__source-cover">
+							<img src={moment.source.cover} alt={moment.source.title ?? ""} loading="lazy" decoding="async" />
+						</div>
+					{/if}
+					<div class="moment-card__source-body">
+						<div class="moment-card__source-meta">
+							<Icon icon={platformMeta.icon} aria-hidden="true" />
+							<span>{platformMeta.label}</span>
+						</div>
+						{#if moment.source.title}
+							<strong class="moment-card__source-title">{moment.source.title}</strong>
+						{/if}
+						{#if moment.source.summary}
+							<p class="moment-card__source-summary">{moment.source.summary}</p>
+						{/if}
+					</div>
+				</div>
+			{/if}
 		{/if}
 
 		{#if moment.images.length > 0}
@@ -136,7 +214,8 @@ const timeText = $derived(formatDateToYYYYMMDDHHmm(publishedAt));
 	&__header
 		display: flex
 		align-items: center
-		gap: var(--m3e-space-3)
+		flex-wrap: wrap
+		gap: var(--m3e-space-2) var(--m3e-space-3)
 
 	&__author
 		display: inline-flex
@@ -160,21 +239,27 @@ const timeText = $derived(formatDateToYYYYMMDDHHmm(publishedAt));
 	&__badges
 		display: inline-flex
 		align-items: center
+		flex-wrap: wrap
 		gap: var(--m3e-space-1)
 		flex-shrink: 0
 
 	&__badge
 		display: inline-flex
 		align-items: center
-		gap: var(--m3e-space-1)
-		padding: 0.1875rem 0.5rem
+		gap: 0.25rem
+		padding: 0.1875rem 0.5625rem
 		border-radius: var(--shape-corner-full)
 		background: var(--surface-container-high)
 		color: var(--on-surface-variant)
 		font: var(--m3e-type-label-small)
+		font-weight: 500
 		> :global(svg)
-			width: 1rem
-			height: 1rem
+			width: 0.9375rem
+			height: 0.9375rem
+
+		&--platform
+			background: var(--surface-container-highest)
+			color: var(--on-surface)
 
 		&--pinned
 			background: var(--primary-container)
@@ -201,6 +286,83 @@ const timeText = $derived(formatDateToYYYYMMDDHHmm(publishedAt));
 			margin-top: 0
 		:global(p:last-child)
 			margin-bottom: 0
+
+	&__source
+		display: flex
+		align-items: stretch
+		gap: 0.875rem
+		margin-top: var(--m3e-space-3)
+		padding: 0.75rem 0.875rem
+		border-radius: var(--shape-corner-m)
+		background: var(--surface-container-low)
+		border: 1px solid var(--outline-variant)
+		color: var(--on-surface)
+		text-decoration: none
+		transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease
+
+		&--link:hover
+			background: var(--surface-container)
+			border-color: var(--primary)
+			transform: translateY(-1px)
+
+		&--link:focus-visible
+			outline: 2px solid var(--primary)
+			outline-offset: 2px
+
+	&__source-cover
+		flex-shrink: 0
+		width: 7.5rem
+		aspect-ratio: 16 / 10
+		border-radius: var(--shape-corner-s)
+		overflow: hidden
+		background: var(--surface-container-high)
+		img
+			display: block
+			width: 100%
+			height: 100%
+			object-fit: cover
+
+	&__source-body
+		display: flex
+		flex-direction: column
+		justify-content: center
+		gap: 0.25rem
+		min-width: 0
+		flex: 1
+
+	&__source-meta
+		display: inline-flex
+		align-items: center
+		gap: 0.3125rem
+		color: var(--on-surface-variant)
+		font: var(--m3e-type-label-small)
+		> :global(svg)
+			width: 0.875rem
+			height: 0.875rem
+
+	&__source-ext
+		margin-left: auto
+		opacity: 0.72
+
+	&__source-title
+		color: var(--on-surface)
+		font: var(--m3e-type-title-small)
+		font-weight: 600
+		line-height: 1.35
+		overflow: hidden
+		display: -webkit-box
+		-webkit-line-clamp: 2
+		-webkit-box-orient: vertical
+
+	&__source-summary
+		margin: 0
+		color: var(--on-surface-variant)
+		font: var(--m3e-type-body-small)
+		line-height: 1.5
+		overflow: hidden
+		display: -webkit-box
+		-webkit-line-clamp: 2
+		-webkit-box-orient: vertical
 
 	&__footer
 		display: flex
@@ -231,4 +393,10 @@ const timeText = $derived(formatDateToYYYYMMDDHHmm(publishedAt));
 
 	@media (max-width: bp-sm - 1px)
 		padding: 0.875rem 1rem
+
+		&__source
+			flex-direction: column
+
+		&__source-cover
+			width: 100%
 </style>
