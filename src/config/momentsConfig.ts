@@ -11,6 +11,6 @@ export const momentsConfig: MomentsConfig = withUserConfig("moments", {
 	enable: true,
 	title: "$t:moments",
 	description: "$t:momentsBanner",
-	feedUrl: "",
+	feedUrl: "https://moments.189-24-78-35.sslip.io/api/moments.json",
 	captionOverrides: {},
 });
