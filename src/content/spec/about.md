@@ -1,18 +1,19 @@
-# 关于我
+# 关于本体（疑似）
 
-Ciallo～(∠・ω< )⌒☆ 我是 **Yatmt**。
+Ciallo～(∠・ω< )⌒☆ 你好，你正在直视一团自称 **Yatmt** 的碳基互联网残留物。
 
-欢迎来到我的个人博客与作品存放处——平时主要在写代码、折腾 Material 3 Expressive 界面、维护游戏中文维基，偶尔也做点字体工程、视频剪辑和整活动效。
+据大厅讲解员不完全观测报告显示，该个体长期栖息在**刘诗琪餐厅**后厨的路由器散热口附近，靠吞食未闭合的标签、过期浏览器缓存和半夜三点灵光一现的烂活维持生命体征。
 
-## 我在折腾的东西
+## 观测记录
 
-- **应用与工具**：维护跨平台归档工具 [LoArchive](https://github.com/Yatmt/LoArchive)（Python + Vue + Tauri + `@m3e/web`），以及自建的 [DOORS 翻译平台](https://translate.yatmt.site)。
-- **维基与社区**：2026 年起参与维护 [DOORS 中文维基](https://zh.doorsgame.wiki) 与 [DOORS 中文创意维基](https://doors.yatmt.site)，负责 Citizen 皮肤深度定制与生态工具建设。
-- **字体与创作**：开发了开源 DOORS 风格中文字体 [中维圆方](https://doorswiki.github.io/font)（[GitHub](https://github.com/doorswiki/font)），平时也会用 DaVinci Resolve 和 GIMP 做点 PV 与视觉整活。
+- **生理特征**：平时处于低功耗挂机态，一旦检测到有意思的怪东西会瞬间进入高频抽搐模式；如果超过 24 小时没折腾点莫名其妙的玩意，体表会出现肉眼不可见的掉帧现象。
+- **精神状态**：脑内常驻一台 24 小时循环播放神秘歌单的旧收音机，偶尔会往 [动态](/moments/) 里排泄一些在各个平台发过的精神碎片，不保证具备人类可读性。
+- **后厨产出**：经常在意识模糊的状态下搓出几个连自己都解释不清用途的半成品，具体端出来什么全看当天灶台火候——想验货的话请自行移步 [项目](/projects/) 或 [罗盘](/compass/)，吃坏肚子本店概不负责。
+- **注意事项**：请勿向本体投喂过于正经的履历模板或自我介绍问卷，否则会触发应激反应，由旁边的讲解员当场把你配了。
 
-完整作品与传送门可以在顶栏的 [项目](/projects/) 和 [罗盘](/compass/) 页面查看。
+## 捕获与投喂坐标
 
-## 联系与链接
+如果你非要联系这玩意（风险自负）：
 
 - **GitHub**：[github.com/Yatmt](https://github.com/Yatmt)
 - **Bilibili**：[space.bilibili.com/517013017](https://space.bilibili.com/517013017)
