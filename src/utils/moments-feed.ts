@@ -79,6 +79,10 @@ function isSafeHttpUrl(value: string): boolean {
 	return /^https?:\/\//i.test(value) || value.startsWith("/");
 }
 
+function normalizeImageUrl(value: string): string {
+	return value.replace(/^http:\/\//i, "https://");
+}
+
 /** 将纯文本安全转换为段落 HTML（保留换行并自动转换 http/https 链接）。 */
 export function renderPlainCaptionToHtml(raw: string): string {
 	const trimmed = raw.trim();
@@ -145,7 +149,7 @@ export function normalizeRemoteMoment(
 			: undefined);
 	const coverRaw = (raw.sourceCover ?? raw.cover ?? "").trim();
 	const sourceCover =
-		coverRaw && isSafeHttpUrl(coverRaw) ? coverRaw : undefined;
+		coverRaw && isSafeHttpUrl(coverRaw) ? normalizeImageUrl(coverRaw) : undefined;
 
 	const hasSourceCard = Boolean(
 		sourceUrl || sourceTitle || sourceSummary || sourceCover,
@@ -168,13 +172,13 @@ export function normalizeRemoteMoment(
 					if (typeof img === "string") {
 						const src = img.trim();
 						return src && isSafeHttpUrl(src)
-							? { src, alt: "", thumbnailSrc: src }
+							? { src: normalizeImageUrl(src), alt: "", thumbnailSrc: normalizeImageUrl(src) }
 							: null;
 					}
 					if (img && typeof img === "object" && typeof img.src === "string") {
 						const src = img.src.trim();
 						return src && isSafeHttpUrl(src)
-							? { src, alt: img.alt?.trim() ?? "", thumbnailSrc: src }
+							? { src: normalizeImageUrl(src), alt: img.alt?.trim() ?? "", thumbnailSrc: normalizeImageUrl(src) }
 							: null;
 					}
 					return null;

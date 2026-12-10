@@ -195,7 +195,7 @@ $effect(() => {
 				>
 					{#if moment.source.cover}
 						<div class="moment-card__source-cover">
-							<img src={moment.source.cover} alt={moment.source.title ?? ""} loading="lazy" decoding="async" />
+							<img src={moment.source.cover} alt={moment.source.title ?? ""} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
 						</div>
 					{/if}
 					<div class="moment-card__source-body">
@@ -220,7 +220,7 @@ $effect(() => {
 				<div class="moment-card__source">
 					{#if moment.source.cover}
 						<div class="moment-card__source-cover">
-							<img src={moment.source.cover} alt={moment.source.title ?? ""} loading="lazy" decoding="async" />
+							<img src={moment.source.cover} alt={moment.source.title ?? ""} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
 						</div>
 					{/if}
 					<div class="moment-card__source-body">
@@ -272,7 +272,7 @@ $effect(() => {
 							icon={discussionOpen ? "material-symbols:chat-bubble-rounded" : "material-symbols:chat-bubble-outline-rounded"}
 							aria-hidden="true"
 						/>
-						<span>{discussionOpen ? "收起评论 / 文案" : "评论 / 改文案"}</span>
+						<span>{discussionOpen ? "收起评论" : "评论"}</span>
 					</button>
 				{/if}
 			</footer>
@@ -280,9 +280,6 @@ $effect(() => {
 
 		{#if giscus && discussionOpen}
 			<div class="moment-card__discussion">
-				<p class="moment-card__discussion-hint">
-					博主用 GitHub 登录发表的首条评论（或以「<code>文案：</code>」开头的最新评论）会自动同步为本条动态的自定义展示文案。
-				</p>
 				<div class="moment-card__giscus" bind:this={giscusHostEl}></div>
 			</div>
 		{/if}
@@ -523,17 +520,6 @@ $effect(() => {
 		margin-top: var(--m3e-space-3)
 		padding-top: var(--m3e-space-3)
 		border-top: 1px solid var(--outline-variant)
-
-	&__discussion-hint
-		margin: 0 0 0.75rem
-		color: var(--on-surface-variant)
-		font: var(--m3e-type-label-small)
-		line-height: 1.5
-		code
-			padding: 0.0625rem 0.25rem
-			border-radius: 0.25rem
-			background: var(--surface-container-high)
-			color: var(--on-surface)
 
 	&__giscus
 		min-height: 4rem

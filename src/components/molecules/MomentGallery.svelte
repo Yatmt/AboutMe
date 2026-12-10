@@ -203,6 +203,7 @@ $effect(() => {
 						</span>
 					{/if}
 					<img
+					referrerpolicy="no-referrer"
 						src={current.src}
 						alt=""
 						loading="eager"
@@ -240,6 +241,7 @@ $effect(() => {
 					onclick={() => (index = i)}
 				>
 					<img
+					referrerpolicy="no-referrer"
 						src={thumbnailSrc(image)}
 						srcset={image.thumbnailSrcset}
 						sizes="56px"
@@ -268,6 +270,7 @@ $effect(() => {
 					</span>
 				{/if}
 				<img
+					referrerpolicy="no-referrer"
 					src={thumbnailSrc(image)}
 					srcset={image.thumbnailSrcset}
 					sizes={tileSizes(i)}
