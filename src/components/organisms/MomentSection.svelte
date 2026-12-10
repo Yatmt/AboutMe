@@ -12,6 +12,7 @@ import LoadingIndicator from "@components/atoms/feedback/LoadingIndicator.svelte
 import TextField from "@components/atoms/input/TextField.svelte";
 import MomentCard, {
 	type MomentAuthor,
+	type MomentGiscusOptions,
 } from "@components/molecules/MomentCard.svelte";
 import PageHeader from "@components/molecules/PageHeader.svelte";
 import ProtectedMoment from "@components/organisms/ProtectedMoment.svelte";
@@ -32,6 +33,7 @@ let {
 	author = { name: "", avatar: "", url: "/about/" } as MomentAuthor,
 	feedUrl = "",
 	captionOverrides = {} as Record<string, string>,
+	giscus = null as MomentGiscusOptions | null,
 	title = i18n(I18nKey.moments),
 	subtitle = i18n(I18nKey.momentsBanner),
 }: {
@@ -39,6 +41,7 @@ let {
 	author?: MomentAuthor;
 	feedUrl?: string;
 	captionOverrides?: Record<string, string>;
+	giscus?: MomentGiscusOptions | null;
 	title?: string;
 	subtitle?: string;
 } = $props();
@@ -324,7 +327,7 @@ onMount(() => {
 					{#if moment.encrypted}
 						<ProtectedMoment {moment} {author} delay={Math.min(i, 7) * 45} />
 					{:else}
-						<MomentCard {moment} {author} delay={Math.min(i, 7) * 45} />
+						<MomentCard {moment} {author} {giscus} delay={Math.min(i, 7) * 45} />
 					{/if}
 				{/each}
 			</div>

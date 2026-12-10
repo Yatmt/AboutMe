@@ -7,7 +7,7 @@ import { resolveImageAsset } from "@utils/asset-utils";
 import { getSortedMoments } from "@utils/content-utils";
 import { resolveI18nText } from "@utils/i18n-utils";
 import { url } from "@utils/url-utils";
-import { momentsConfig, profileConfig } from "@/config";
+import { commentConfig, momentsConfig, profileConfig } from "@/config";
 
 if (!momentsConfig.enable) {
 	return Astro.redirect("/404/");
@@ -22,6 +22,25 @@ const pageDescription = resolveI18nText(
 const moments = await getSortedMoments();
 const feedUrl = momentsConfig.feedUrl?.trim() ?? "";
 const captionOverrides = momentsConfig.captionOverrides ?? {};
+const giscus =
+	commentConfig.enable &&
+	commentConfig.provider === "giscus" &&
+	commentConfig.giscus.repo &&
+	commentConfig.giscus.repoId &&
+	commentConfig.giscus.categoryId
+		? {
+				repo: commentConfig.giscus.repo,
+				repoId: commentConfig.giscus.repoId,
+				category: commentConfig.giscus.category ?? "",
+				categoryId: commentConfig.giscus.categoryId,
+				scriptUrl: commentConfig.giscus.scriptUrl || "https://giscus.app/client.js",
+				lang: commentConfig.giscus.lang === "auto" ? "zh-CN" : (commentConfig.giscus.lang || "zh-CN"),
+				theme: {
+					light: commentConfig.giscus.theme?.light || "light",
+					dark: commentConfig.giscus.theme?.dark || "dark",
+				},
+			}
+		: null;
 
 const avatarAsset = await resolveImageAsset(profileConfig.avatar ?? "");
 let avatar = typeof avatarAsset === "string" ? avatarAsset : avatarAsset.src;
@@ -63,6 +82,7 @@ const author = {
         {author}
         {feedUrl}
         {captionOverrides}
+        {giscus}
         title={pageTitle}
         subtitle={pageDescription}
         client:visible
